@@ -1,6 +1,7 @@
 package application
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"strconv"
@@ -46,7 +47,7 @@ func (r *RabbitMQ) sendRequest(userID string, requestID string) (string, string,
 	tempQueue, err := r.channel.QueueDeclare(
 		"",
 		false,
-		true,
+		false,
 		true,
 		false,
 		nil,
@@ -92,11 +93,16 @@ func (r *RabbitMQ) sendRequest(userID string, requestID string) (string, string,
 	return correlationID, tempQueue.Name, nil
 }
 
-func (r *RabbitMQ) receiveResponse(userID string, correlationID string, queueName string) string {
+func (r *RabbitMQ) receiveResponse(ctx context.Context, userID string, correlationID string, queueName string) string {
 	timer := prometheus.NewTimer(rabbitmqRequestDuration.WithLabelValues(requestQueue))
 	defer timer.ObserveDuration()
 
 	log.Printf("Waiting for recommendation response: request_id=%s", correlationID)
+	defer func() {
+		if _, err := r.channel.QueueDelete(queueName, false, false, false); err != nil {
+			log.Printf("Failed to delete recommendation reply queue: %v", err)
+		}
+	}()
 	consumerTag := "recommendation-" + newRequestID()
 
 	msgs, err := r.channel.Consume(
@@ -146,6 +152,8 @@ func (r *RabbitMQ) receiveResponse(userID string, correlationID string, queueNam
 		case <-timeoutTimer.C:
 			rabbitmqErrorsTotal.WithLabelValues(requestQueue).Inc()
 			log.Printf("Recommendation response timeout: request_id=%s", correlationID)
+			return ""
+		case <-ctx.Done():
 			return ""
 		}
 	}

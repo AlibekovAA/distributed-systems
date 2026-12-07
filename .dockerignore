@@ -1,11 +1,20 @@
 .git
 .venv
+.uv-cache
+.uv-python
+.go-cache
+.go-mod-cache
+**/.uv-cache
+**/.uv-python
+**/.go-cache
+**/.go-mod-cache
+.coverage
+**/.coverage
+**/coverage*.out
 **/__pycache__
 **/.pytest_cache
 **/.mypy_cache
 **/.ruff_cache
 frontend/node_modules
 frontend/dist
-tests/allure-report
-tests/allure-results
 

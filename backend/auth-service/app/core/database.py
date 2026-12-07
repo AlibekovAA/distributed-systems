@@ -7,7 +7,14 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 database_url = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
-engine = create_engine(database_url, pool_pre_ping=True, pool_recycle=3600)
+engine = create_engine(
+    database_url,
+    pool_pre_ping=True,
+    pool_recycle=3600,
+    pool_size=5,
+    max_overflow=5,
+    pool_timeout=10,
+)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()

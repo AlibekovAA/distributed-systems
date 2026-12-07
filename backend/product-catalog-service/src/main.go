@@ -7,6 +7,7 @@ import (
 	"main/src/config"
 	"os"
 	"os/signal"
+	"syscall"
 
 	_ "github.com/lib/pq"
 )
@@ -17,7 +18,7 @@ func main() {
 		log.Fatalf("failed load config %+v", err)
 	}
 
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
 	defer cancel()
 

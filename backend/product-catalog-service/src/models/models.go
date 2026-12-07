@@ -9,7 +9,7 @@ type User struct {
 	Email          string    `db:"email" json:"email"`
 	HashedPassword string    `db:"hashed_password" json:"-"`
 	Name           string    `db:"name" json:"name"`
-	Balance        int       `db:"balance" json:"balance"`
+	Balance        int64     `db:"balance" json:"balance"`
 	CreatedAt      time.Time `db:"created_at" json:"created_at"`
 }
 
@@ -30,7 +30,7 @@ type Order struct {
 type HistoryResponse struct {
 	OrderNumber int64     `json:"order_number"`
 	Items       []Product `json:"items"`
-	TotalPrice  int       `json:"total_price"`
+	TotalPrice  int64     `json:"total_price"`
 }
 
 type RecommendationResponse struct {

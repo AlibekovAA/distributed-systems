@@ -4,6 +4,7 @@ CREATE TABLE users (
   hashed_password TEXT  NOT NULL,
   name VARCHAR(255)  NOT NULL,
   balance BIGINT DEFAULT 0,
+  token_version INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -25,19 +26,26 @@ CREATE TABLE "order" (
 
 CREATE TABLE user_preferences (
     id SERIAL PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     preference_name VARCHAR(255) NOT NULL,
     preference_value VARCHAR(255) NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    source VARCHAR(16) NOT NULL DEFAULT 'manual',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT uq_user_preferences_user_name UNIQUE (user_id, preference_name),
+    CONSTRAINT ck_user_preferences_source CHECK (source IN ('manual', 'computed'))
 );
 
 
 CREATE TABLE "history" (
   id SERIAL PRIMARY KEY,
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-  product_id INTEGER REFERENCES product(id) ON DELETE CASCADE,
+  product_id INTEGER,
   order_number INTEGER
 );
+
+ALTER TABLE "history"
+  ADD CONSTRAINT fk_history_product
+  FOREIGN KEY (product_id) REFERENCES product(id) ON DELETE RESTRICT;
 
 CREATE TABLE user_order_counters (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

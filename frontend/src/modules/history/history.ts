@@ -4,6 +4,7 @@ import { authGuard } from '../../utils/authGuard.js';
 import LoaderManager from '../../utils/loader.js';
 import { initializeLogout } from '../../utils/logout.js';
 import { createEmptyStateIcon } from '../../utils/stateIcon.js';
+import { formatCurrency } from '../../utils/currency.js';
 
 interface GroupedItem {
     name: string;
@@ -60,7 +61,7 @@ function createGroupedItems(order: Order): DocumentFragment {
 
         const itemPrice = document.createElement('div');
         itemPrice.className = 'cart-item-price';
-        itemPrice.textContent = `${item.total} ₽`;
+        itemPrice.textContent = formatCurrency(item.total);
 
         itemInfo.append(itemName, itemQuantity, itemPrice);
         orderItem.appendChild(itemInfo);
@@ -81,7 +82,7 @@ function createOrderElement(order: Order): HTMLElement {
 
     const orderTotal = document.createElement('span');
     orderTotal.className = 'order-total';
-    orderTotal.textContent = `Total: ${order.total_price} ₽`;
+    orderTotal.textContent = `Total: ${formatCurrency(order.total_price)}`;
 
     const orderItems = document.createElement('div');
     orderItems.className = 'order-items';
@@ -130,6 +131,13 @@ function createHistoryState(type: 'empty' | 'error'): HTMLElement {
     return panel;
 }
 
+function renderHistoryContent(historyContent: Element, content: HTMLElement): void {
+    const pageHeader = historyContent.querySelector('.page-header');
+    historyContent.replaceChildren();
+    if (pageHeader) historyContent.appendChild(pageHeader);
+    historyContent.appendChild(content);
+}
+
 async function initializeHistory() {
     if (!authGuard()) return;
 
@@ -142,14 +150,9 @@ async function initializeHistory() {
         const orders = await LoaderManager.wrap(CatalogService.getOrderHistory(), true);
 
         if (!orders || orders.length === 0) {
-            const title = document.createElement('h1');
-            title.textContent = 'Purchase History';
-            historyContent.replaceChildren(title, createHistoryState('empty'));
+            renderHistoryContent(historyContent, createHistoryState('empty'));
             return;
         }
-
-        const title = document.createElement('h1');
-        title.textContent = 'Purchase History';
 
         const ordersContainer = document.createElement('div');
         ordersContainer.className = 'orders-container';
@@ -157,13 +160,11 @@ async function initializeHistory() {
             .sort((a, b) => b.order_number - a.order_number)
             .forEach((order) => ordersContainer.appendChild(createOrderElement(order)));
 
-        historyContent.replaceChildren(title, ordersContainer);
+        renderHistoryContent(historyContent, ordersContainer);
 
     } catch {
         NotificationManager.error("Couldn't load purchase history");
-        const title = document.createElement('h1');
-        title.textContent = 'Purchase History';
-        historyContent.replaceChildren(title, createHistoryState('error'));
+        renderHistoryContent(historyContent, createHistoryState('error'));
     } finally {
         historyContainer?.setAttribute('aria-busy', 'false');
     }

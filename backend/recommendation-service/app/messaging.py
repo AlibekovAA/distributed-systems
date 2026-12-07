@@ -8,6 +8,8 @@ from pika.adapters.blocking_connection import BlockingChannel, BlockingConnectio
 from app.config import RABBITMQ_URL
 from app.logger import logging
 
+MAX_RETRIES = 2
+
 
 def _parse_message(body: bytes | str) -> dict[str, Any]:
     message = body.decode() if isinstance(body, bytes) else body
@@ -44,6 +46,8 @@ class RabbitMQConnection:
         self.connection = pika.BlockingConnection(parameters)
         self.channel = self.connection.channel()
         self.channel.queue_declare(queue=self.queue_name, durable=True, auto_delete=False)
+        self.channel.queue_declare(queue=self.dead_letter_queue, durable=True, auto_delete=False)
+        self.channel.confirm_delivery()
         self.channel.basic_qos(prefetch_count=1)
         logging.info("RabbitMQ connection established")
 
@@ -68,6 +72,42 @@ class RabbitMQConnection:
         )
         logging.debug(f"Message sent to {routing_key}")
 
+    @property
+    def dead_letter_queue(self) -> str:
+        return f"{self.queue_name}.dlq"
+
+    def _retry_or_dead_letter(self, ch, method, properties, body: bytes, error: Exception) -> None:
+        headers = dict(properties.headers or {})
+        retry_count = int(headers.get("x-retry-count", 0))
+        if retry_count < MAX_RETRIES:
+            target_queue = self.queue_name
+            headers["x-retry-count"] = retry_count + 1
+            logging.warning(
+                "Retrying failed message: request_id=%s attempt=%s error=%s",
+                properties.correlation_id,
+                retry_count + 1,
+                error,
+            )
+        else:
+            target_queue = self.dead_letter_queue
+            headers["x-final-error"] = type(error).__name__
+            logging.error("Moving failed message to DLQ: request_id=%s", properties.correlation_id)
+
+        retry_properties = pika.BasicProperties(
+            content_type=properties.content_type,
+            delivery_mode=2,
+            correlation_id=properties.correlation_id,
+            reply_to=properties.reply_to,
+            message_id=properties.message_id,
+            headers=headers,
+        )
+        try:
+            ch.basic_publish(exchange="", routing_key=target_queue, body=body, properties=retry_properties)
+        except Exception:
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=True)
+            raise
+        ch.basic_ack(delivery_tag=method.delivery_tag)
+
     def receive_message(self, callback) -> None:
         if not self.channel:
             raise RuntimeError("RabbitMQ connection not established")
@@ -88,7 +128,7 @@ class RabbitMQConnection:
                     properties.correlation_id,
                     e,
                 )
-                ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
+                self._retry_or_dead_letter(ch, method, properties, body, e)
 
         self.channel.basic_consume(queue=self.queue_name, on_message_callback=wrapped_callback, auto_ack=False)
         logging.info(f"Listening to queue: {self.queue_name}")

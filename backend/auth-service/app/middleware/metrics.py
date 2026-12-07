@@ -3,7 +3,7 @@ from collections import defaultdict
 from datetime import datetime
 
 from fastapi import Request
-from prometheus_client import Counter, Gauge, Histogram, Summary
+from prometheus_client import Counter, Gauge, Histogram
 
 from app.core.logger import logging
 
@@ -22,7 +22,12 @@ PAGE_LOAD_TIME = Histogram(
 )
 REQUEST_COUNT_PROM = Counter("auth_http_requests_total", "Total number of HTTP requests", ["method", "endpoint"])
 
-REQUEST_LATENCY = Summary("auth_http_request_duration_seconds", "Duration of HTTP requests", ["method", "endpoint"])
+REQUEST_LATENCY = Histogram(
+    "auth_http_request_duration_seconds",
+    "Duration of HTTP requests",
+    ["method", "endpoint"],
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
+)
 
 ERROR_COUNT = Counter("auth_http_errors_total", "Total number of HTTP errors", ["method", "endpoint"])
 

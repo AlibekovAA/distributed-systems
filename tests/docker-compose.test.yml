@@ -3,11 +3,11 @@
 name: tests
 
 include:
-  - path: compose_files/base_utils.yml
   - path: compose_files/postgres.yml
   - path: compose_files/rabbitmq.yml
   - path: compose_files/auth-service.yml
   - path: compose_files/product-catalog-service.yml
+  - path: compose_files/recommendation-service.yml
 
 networks:
   test-network:

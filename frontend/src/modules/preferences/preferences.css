@@ -1,177 +1,34 @@
 .preferences-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(24, 24, 27, 0.68);
-    display: flex;
-    justify-content: center;
     align-items: center;
-    z-index: 1000;
-    padding: 16px;
-    backdrop-filter: blur(4px);
 }
 
 .preferences-form {
-    background: var(--color-surface);
-    padding: 28px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    width: min(960px, 100%);
-    height: min(760px, calc(100vh - 32px));
-    overflow: hidden;
-    box-shadow: var(--shadow-modal);
     display: grid;
+    width: min(900px, 100%);
+    height: min(680px, calc(100vh - 32px));
     grid-template-rows: auto auto minmax(0, 1fr) auto;
+    padding: clamp(22px, 3vw, 32px);
+    overflow: hidden;
 }
 
-.preferences-form h2 {
-    font-size: 26px;
-    color: var(--color-text);
-    margin-bottom: 8px;
-    text-align: center;
-    font-weight: 600;
-}
-
-.preferences-description {
-    text-align: center;
-    margin: 0 auto 20px;
-    max-width: 680px;
-    color: var(--color-text-muted);
-    font-size: 16px;
-    line-height: 1.6;
-}
-
-.preferences-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    align-content: start;
-    gap: 12px;
-    margin: 0 -8px 0 0;
-    padding: 4px 12px 8px 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-}
-
-.preference-item {
-    min-width: 0;
-    background: var(--color-surface-muted);
-    padding: 16px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.preference-item:hover {
-    border-color: #9ed6e3;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 20px rgba(24, 24, 27, 0.06);
-}
-
-.preference-title {
-    display: block;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--color-text);
-    margin-bottom: 12px;
-}
-
-.rating-container {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 8px;
-}
-
-.rating-label {
-    cursor: pointer;
-    text-align: center;
-}
-
-.rating-label input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-}
-
-.rating-label span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 38px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-weight: 500;
-    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-    color: var(--color-text-muted);
-}
-
-.rating-label:hover span {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
-    background: var(--color-primary-soft);
-}
-
-.rating-label input:checked + span {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    border-color: var(--color-primary);
-}
-
-.rating-label input:focus-visible + span {
-    outline: 3px solid var(--color-primary);
-    outline-offset: 2px;
-}
-
-.submit-btn {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    font-size: 18px;
-    font-weight: 600;
-    min-height: 46px;
-    padding: 12px 32px;
-    border-radius: var(--radius-md);
-    border: none;
-    cursor: pointer;
-    width: 100%;
-    max-width: 300px;
-    margin: 20px auto 0;
-    display: block;
-    transition: background-color 0.2s ease, transform 0.15s ease;
-}
-
-.submit-btn:hover {
-    background: var(--color-primary-hover);
-    transform: translateY(-2px);
-}
-
-.submit-btn:active {
-    transform: translateY(0);
-}
+.preferences-form h2 { margin-bottom: var(--space-2); text-align: left; }
+.preferences-description { max-width: 680px; margin-bottom: var(--space-4); color: var(--color-text-muted); line-height: 1.5; }
+.preferences-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); align-content: start; gap: var(--space-3); padding: 4px 10px 8px 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.preference-item { min-width: 0; padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-medium) var(--ease-standard); }
+.preference-item:hover { border-color: var(--color-border-strong); box-shadow: var(--shadow-card); }
+.preference-title { display: block; padding: 0; margin-bottom: var(--space-3); color: var(--color-text); font-weight: 630; }
+.rating-container { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); }
+.rating-label { cursor: pointer; text-align: center; }
+.rating-label input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.rating-label span { display: grid; place-items: center; width: 100%; height: 40px; border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); color: var(--color-text-muted); background: var(--color-surface-elevated); font-weight: 600; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.rating-label:hover span { border-color: var(--color-primary); color: var(--color-primary); background: var(--color-primary-soft); }
+.rating-label input:checked + span { border-color: var(--color-primary); color: var(--color-on-primary); background: var(--color-primary); }
+.rating-label input:focus-visible + span { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.submit-btn { width: min(300px, 100%); margin: var(--space-4) auto 0; }
 
 @media (max-width: 640px) {
-    .preferences-modal {
-        padding: 8px;
-    }
-
-    .preferences-form {
-        height: calc(100vh - 16px);
-        padding: 20px 16px;
-    }
-
-    .preferences-form h2 {
-        font-size: 22px;
-    }
-
-    .preferences-description {
-        font-size: 14px;
-        margin-bottom: 14px;
-    }
-
-    .preferences-list {
-        grid-template-columns: 1fr;
-    }
+    .preferences-modal { align-items: end; padding: 8px; }
+    .preferences-form { height: calc(100vh - 16px); padding: 24px 16px; border-radius: var(--radius-lg); }
+    .preferences-description { font-size: var(--font-sm); }
+    .preferences-list { grid-template-columns: 1fr; }
 }

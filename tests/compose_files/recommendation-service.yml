@@ -1,0 +1,16 @@
+services:
+  recommendation-tests:
+    build:
+      context: ../..
+      dockerfile: backend/recommendation-service/Dockerfile.test
+    environment:
+      DATABASE_URL: "sqlite:///:memory:"
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      RABBITMQ_HOST: rabbitmq-test
+      RABBITMQ_PORT: "5672"
+    depends_on:
+      rabbitmq-test:
+        condition: service_healthy
+    networks:
+      - test-network

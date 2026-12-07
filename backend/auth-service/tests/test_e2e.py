@@ -1,15 +1,10 @@
-import pytest
-from app.main import app
+from typing import Any
+
 from fastapi.testclient import TestClient
 
-client = TestClient(app)
 
-
-@pytest.mark.auth
-@pytest.mark.e2e
-@pytest.mark.integration
 class TestEndToEnd:
-    def test_complete_auth_flow(self, test_user_data):
+    def test_complete_auth_flow(self, client: TestClient, test_user_data: dict[str, Any], clean_db: object) -> None:
         register_response = client.post("/auth/register", json=test_user_data)
         assert register_response.status_code == 200
         user_id = register_response.json()["id"]

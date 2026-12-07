@@ -12,10 +12,15 @@ from app.middleware.metrics import metrics_middleware
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    start_http_server(8001)
+    metrics_server, metrics_thread = start_http_server(8001)
     logging.info("Prometheus metrics server started on port 8001")
-    yield
-    logging.info("Application shutdown")
+    try:
+        yield
+    finally:
+        metrics_server.shutdown()
+        metrics_server.server_close()
+        metrics_thread.join(timeout=5)
+        logging.info("Application shutdown")
 
 
 app = FastAPI(lifespan=lifespan)

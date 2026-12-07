@@ -6,6 +6,7 @@ from app.core.logger import logging
 from jose import jwt
 from models.user_model import User
 from passlib.context import CryptContext
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -52,6 +53,11 @@ def create_user(db: Session, email: str, password: str, name: str = "") -> User:
         db.refresh(db_user)
         logging.info("New user created")
         return db_user
+    except IntegrityError:
+        db.rollback()
+        logging.info("User creation rejected: email already registered")
+        raise
     except Exception:
+        db.rollback()
         logging.error("Failed to create user")
         raise

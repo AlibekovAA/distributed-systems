@@ -1,19 +1,25 @@
 package database
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"main/src/models"
+
+	"github.com/lib/pq"
 )
 
-func CreateProduct(db DB, product models.Product) error {
-	tx, err := db.Beginx()
+var ErrProductHasHistory = errors.New("product has purchase history")
+
+func CreateProduct(ctx context.Context, db DB, product models.Product) error {
+	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
 	}
 
 	query := `INSERT INTO product (name, description, price, quantity) VALUES ($1, $2, $3, $4) RETURNING id`
 
-	err = tx.QueryRowx(query, product.Name, product.Description, product.Price, product.Quantity).Scan(&product.ID)
+	err = tx.QueryRowxContext(ctx, query, product.Name, product.Description, product.Price, product.Quantity).Scan(&product.ID)
 	if err != nil {
 		tx.Rollback()
 		return err
@@ -22,11 +28,11 @@ func CreateProduct(db DB, product models.Product) error {
 	return tx.Commit()
 }
 
-func GetProducts(db DB) ([]models.Product, error) {
+func GetProducts(ctx context.Context, db DB) ([]models.Product, error) {
 	query := `SELECT id, name, description, price, quantity FROM product ORDER BY id`
 
 	var products []models.Product
-	err := db.Select(&products, query)
+	err := db.SelectContext(ctx, &products, query)
 	if err != nil {
 		return nil, err
 	}
@@ -34,10 +40,14 @@ func GetProducts(db DB) ([]models.Product, error) {
 	return products, err
 }
 
-func DeleteProduct(db DB, id int) error {
+func DeleteProduct(ctx context.Context, db DB, id int) error {
 	query := `DELETE FROM product WHERE id=$1`
-	result, err := db.Exec(query, id)
+	result, err := db.ExecContext(ctx, query, id)
 	if err != nil {
+		var pqError *pq.Error
+		if errors.As(err, &pqError) && pqError.Code == "23503" && pqError.Constraint == "fk_history_product" {
+			return ErrProductHasHistory
+		}
 		return err
 	}
 	rowsAffected, err := result.RowsAffected()

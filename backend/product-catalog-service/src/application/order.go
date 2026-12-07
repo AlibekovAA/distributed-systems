@@ -36,7 +36,7 @@ func (app *Application) addToOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	order.Email = authenticatedEmail(r)
 
-	err := database.AddProductToOrder(app.DB, order)
+	err := database.AddProductToOrder(r.Context(), app.DB, order)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/order/add").Inc()
 		switch {
@@ -73,7 +73,7 @@ func (app *Application) getOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := database.GetUserByEmail(app.DB, email); err != nil {
+	if _, err := database.GetUserByEmail(r.Context(), app.DB, email); err != nil {
 		errorCount.WithLabelValues(r.Method, "/order/{email}").Inc()
 		if errors.Is(err, sql.ErrNoRows) {
 			writeJSONError(w, "User not found", http.StatusNotFound)
@@ -83,7 +83,7 @@ func (app *Application) getOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	products, err := database.GetOrderProducts(app.DB, email)
+	products, err := database.GetOrderProducts(r.Context(), app.DB, email)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/order/{email}").Inc()
 		writeJSONError(w, "Failed get order for user", http.StatusInternalServerError)
@@ -121,13 +121,13 @@ func (app *Application) removeFromOrder(w http.ResponseWriter, r *http.Request) 
 	}
 
 	order := models.Order{ProductID: int64(productID), Email: email}
-	if err = database.DeleteProductFromOrder(app.DB, order); err != nil {
+	if err = database.DeleteProductFromOrder(r.Context(), app.DB, order); err != nil {
 		errorCount.WithLabelValues(r.Method, "/order/{email}/{product_id}").Inc()
 		writeJSONError(w, "Failed delete product from order", http.StatusInternalServerError)
 		return
 	}
 
-	updatedOrder, err := database.GetOrder(app.DB, email)
+	updatedOrder, err := database.GetOrder(r.Context(), app.DB, email)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/order/{email}/{product_id}").Inc()
 		writeJSONError(w, "Failed to fetch updated cart", http.StatusInternalServerError)
@@ -162,7 +162,7 @@ func (app *Application) payForOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result, err := database.Checkout(app.DB, email)
+	result, err := database.Checkout(r.Context(), app.DB, email)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/order/{email}/pay").Inc()
 		switch {
@@ -172,8 +172,8 @@ func (app *Application) payForOrder(w http.ResponseWriter, r *http.Request) {
 			json.NewEncoder(w).Encode(map[string]string{
 				"error":           "insufficient_funds",
 				"message":         "Insufficient balance to complete the purchase",
-				"required_amount": strconv.Itoa(result.RequiredAmount),
-				"current_balance": strconv.Itoa(result.CurrentBalance),
+				"required_amount": strconv.FormatInt(result.RequiredAmount, 10),
+				"current_balance": strconv.FormatInt(result.CurrentBalance, 10),
 			})
 		case errors.Is(err, database.ErrOrderNotFound):
 			writeJSONError(w, "Order not found", http.StatusNotFound)
@@ -208,7 +208,7 @@ func (app *Application) clearCart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := database.ClearUserCart(app.DB, email); err != nil {
+	if err := database.ClearUserCart(r.Context(), app.DB, email); err != nil {
 		errorCount.WithLabelValues(r.Method, "/order/{email}/clear").Inc()
 		writeJSONError(w, "Failed to clear cart", http.StatusInternalServerError)
 		return

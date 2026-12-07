@@ -30,7 +30,7 @@ func (app *Application) getHistoryOrders(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	user, err := database.GetUserByEmail(app.DB, email)
+	user, err := database.GetUserByEmail(r.Context(), app.DB, email)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/orders/{email}/history").Inc()
 		if errors.Is(err, sql.ErrNoRows) {
@@ -41,7 +41,7 @@ func (app *Application) getHistoryOrders(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	history, err := database.GetHistoryResponses(app.DB, user.ID)
+	history, err := database.GetHistoryResponses(r.Context(), app.DB, user.ID)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/orders/{email}/history").Inc()
 		writeJSONError(w, "Failed to retrieve order history", http.StatusInternalServerError)

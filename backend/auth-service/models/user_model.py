@@ -11,4 +11,5 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     name = Column(String(255), nullable=False)
     balance = Column(BigInteger, default=0)
+    token_version = Column(Integer, nullable=False, default=0)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

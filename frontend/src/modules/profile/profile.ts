@@ -3,6 +3,8 @@ import NotificationManager from '../../utils/notifications.js';
 import { authGuard } from '../../utils/authGuard.js';
 import { initializeLogout as initLogout } from '../../utils/logout.js';
 import LoaderManager from '../../utils/loader.js';
+import { announceBalance } from '../../utils/balance.js';
+import { formatCurrency } from '../../utils/currency.js';
 
 const handleError = (error: unknown, logout = false) => {
     NotificationManager.error(error instanceof Error ? error.message : 'An error occurred');
@@ -24,9 +26,12 @@ export async function initializeProfile() {
 
         const emailElement = document.getElementById('userEmail');
         const nameElement = document.getElementById('userName');
+        const balanceElement = document.getElementById('userBalance');
 
         if (emailElement) emailElement.textContent = profile.email;
         if (nameElement) nameElement.textContent = profile.name;
+        if (balanceElement) balanceElement.textContent = formatCurrency(profile.balance);
+        announceBalance(profile.balance);
     } catch (error) {
         handleError(error, true);
     } finally {

@@ -38,7 +38,7 @@ func (app *Application) createProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := database.CreateProduct(app.DB, product)
+	err := database.CreateProduct(r.Context(), app.DB, product)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/products").Inc()
 		writeJSONError(w, "Failed create product", http.StatusInternalServerError)
@@ -69,7 +69,7 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, err := database.GetUserByEmail(app.DB, email)
+	user, err := database.GetUserByEmail(r.Context(), app.DB, email)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/products/{email}").Inc()
 		if errors.Is(err, sql.ErrNoRows) {
@@ -81,18 +81,25 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	userIDStr := strconv.Itoa(int(user.ID))
-	if app.RabbitMQ == nil {
+	if app.RabbitConn == nil {
 		app.writeFallbackProducts(w, r)
 		return
 	}
+	channel, err := app.RabbitConn.Channel()
+	if err != nil {
+		app.writeFallbackProducts(w, r)
+		return
+	}
+	defer channel.Close()
+	rabbit := &RabbitMQ{channel: channel}
 
-	correlationID, queueName, err := app.RabbitMQ.sendRequest(userIDStr, requestIDFromContext(r.Context()))
+	correlationID, queueName, err := rabbit.sendRequest(userIDStr, requestIDFromContext(r.Context()))
 	if err != nil {
 		app.writeFallbackProducts(w, r)
 		return
 	}
 
-	response := app.RabbitMQ.receiveResponse(userIDStr, correlationID, queueName)
+	response := rabbit.receiveResponse(r.Context(), userIDStr, correlationID, queueName)
 	if response == "" {
 		app.writeFallbackProducts(w, r)
 		return
@@ -109,7 +116,7 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Application) writeFallbackProducts(w http.ResponseWriter, r *http.Request) {
-	products, err := database.GetProducts(app.DB)
+	products, err := database.GetProducts(r.Context(), app.DB)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/products/{email}").Inc()
 		writeJSONError(w, "Failed to get products", http.StatusInternalServerError)
@@ -144,11 +151,13 @@ func (app *Application) deleteProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = database.DeleteProduct(app.DB, id)
+	err = database.DeleteProduct(r.Context(), app.DB, id)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/products/{id}").Inc()
 		if errors.Is(err, sql.ErrNoRows) {
 			writeJSONError(w, "Product not found", http.StatusNotFound)
+		} else if errors.Is(err, database.ErrProductHasHistory) {
+			writeJSONError(w, "Product has purchase history", http.StatusConflict)
 		} else {
 			writeJSONError(w, "Failed delete the product", http.StatusInternalServerError)
 		}

@@ -6,6 +6,8 @@ import LoaderManager from '../../utils/loader.js';
 import { showPaymentModal } from '../payment/payment.js';
 import { initializeLogout } from '../../utils/logout.js';
 import { createEmptyStateIcon } from '../../utils/stateIcon.js';
+import { formatCurrency } from '../../utils/currency.js';
+import { requestBalanceRefresh } from '../../utils/balance.js';
 
 interface GroupedProduct extends Product {
     quantity: number;
@@ -91,7 +93,7 @@ function createCartItem(item: GroupedProduct): HTMLElement {
 
     const itemPrice = document.createElement('div');
     itemPrice.className = 'cart-item-price';
-    itemPrice.textContent = `${item.totalPrice} ₽`;
+    itemPrice.textContent = formatCurrency(item.totalPrice);
 
     const removeButton = document.createElement('button');
     removeButton.type = 'button';
@@ -114,7 +116,7 @@ function createCartSummary(totalPrice: number): HTMLElement {
     const label = document.createElement('span');
     label.textContent = 'Total:';
     const value = document.createElement('span');
-    value.textContent = `${totalPrice} ₽`;
+    value.textContent = formatCurrency(totalPrice);
     total.append(label, value);
 
     const payButton = document.createElement('button');
@@ -218,7 +220,8 @@ async function handlePayment(cartItems: Product[], sourceButton: HTMLButtonEleme
         try {
             await LoaderManager.wrap(CatalogService.payForOrder());
             NotificationManager.success('Order paid successfully');
-            setTimeout(() => window.location.reload(), 500);
+            requestBalanceRefresh();
+            await initializeCart();
         } catch (error) {
             if (error instanceof CatalogApiError && error.payload.error === 'insufficient_funds') {
                 NotificationManager.error('Insufficient funds. Please add more money to your balance.');

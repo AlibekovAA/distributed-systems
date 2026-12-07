@@ -16,13 +16,13 @@ interface Preference {
 export async function showPreferencesForm(categories: Category[]): Promise<void> {
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const modal = document.createElement('div');
-    modal.className = 'preferences-modal';
+    modal.className = 'dialog-backdrop preferences-modal';
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-labelledby', 'preferencesTitle');
 
     modal.innerHTML = `
-        <form class="preferences-form">
+        <form class="dialog-surface preferences-form">
             <h2 id="preferencesTitle" tabindex="-1">Let's Get to Know You Better</h2>
             <p class="preferences-description">
                 To recommend you the most interesting products, tell us what you like.

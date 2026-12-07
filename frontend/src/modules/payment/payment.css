@@ -1,143 +1,35 @@
 .payment-modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(24, 24, 27, 0.66);
-    display: flex;
-    justify-content: center;
     align-items: center;
-    z-index: 1000;
-    backdrop-filter: blur(4px);
-    padding: 20px;
 }
 
-.payment-modal .payment-form {
-    background: var(--color-surface);
-    padding: 40px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
-    width: 90%;
-    max-width: 500px;
-    box-shadow: var(--shadow-modal);
+.payment-form {
+    width: min(480px, 100%);
+    max-height: calc(100vh - 32px);
+    padding: clamp(22px, 4vw, 32px);
+    overflow-y: auto;
 }
 
-.payment-modal .payment-form h2 {
-    text-align: center;
-    margin-bottom: 30px;
-    color: var(--color-text);
-    font-size: 24px;
-}
+.payment-form h2 { margin-bottom: var(--space-3); text-align: left; }
+.payment-total { margin-bottom: var(--space-5); color: var(--color-text-muted); font-size: var(--font-md); }
+.payment-total-value { color: var(--color-text); font-size: 1.35rem; font-weight: 680; }
+.card-form { margin-bottom: var(--space-4); }
+.payment-form .form-group { margin-bottom: var(--space-3); }
+.payment-form label { display: block; margin-bottom: var(--space-1); color: var(--color-text-muted); font-size: var(--font-sm); font-weight: 580; }
+.form-row { display: flex; gap: var(--space-4); }
+.form-row .form-group { flex: 1; }
+.add-balance-section { padding-top: var(--space-4); margin-top: var(--space-4); border-top: 1px solid var(--color-border); }
+.add-balance-btn { min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); color: var(--color-text); background: var(--color-surface-muted); cursor: pointer; font-weight: 600; transition: background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.add-balance-btn:hover { background: var(--color-primary-soft); }
+.payment-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: var(--space-3); margin-top: var(--space-5); }
+.payment-actions button { min-height: var(--control-height); border-radius: var(--radius-sm); cursor: pointer; font-weight: 630; transition: background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard); }
+.cancel-btn { border: 1px solid var(--color-border-strong); color: var(--color-text); background: transparent; }
+.cancel-btn:hover { background: var(--color-surface-muted); }
+.pay-btn { border: 1px solid transparent; color: var(--color-on-primary); background: var(--color-primary); }
+.pay-btn:hover { background: var(--color-primary-hover); }
+.payment-actions button:active, .add-balance-btn:active { transform: scale(0.98); }
 
-.payment-modal .payment-total {
-    text-align: center;
-    font-size: 24px;
-    font-weight: 600;
-    color: var(--color-primary);
-    margin-bottom: 30px;
-}
-
-.payment-modal .card-form {
-    margin-bottom: 30px;
-}
-
-.payment-modal .form-group {
-    margin-bottom: 20px;
-}
-
-.payment-modal .form-group label {
-    display: block;
-    margin-bottom: 8px;
-    color: var(--color-text-muted);
-    font-size: 14px;
-}
-
-.payment-modal .form-row {
-    display: flex;
-    gap: 20px;
-}
-
-.payment-modal .form-row .form-group {
-    flex: 1;
-}
-
-.payment-modal .card-input {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    font-size: 16px;
-    color: var(--color-text);
-    background: var(--color-surface);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.payment-modal .card-input:focus {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.18);
-}
-
-.payment-modal .add-balance-section {
-    text-align: center;
-    margin-top: 20px;
-    padding-top: 20px;
-    border-top: 1px solid var(--color-border);
-}
-
-.payment-modal .add-balance-btn {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    padding: 10px 20px;
-    border: none;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    font-size: 16px;
-    transition: background-color 0.2s ease, transform 0.15s ease;
-}
-
-.payment-modal .add-balance-btn:hover {
-    background: var(--color-primary-hover);
-}
-
-.payment-modal .payment-actions {
-    display: flex;
-    gap: 15px;
-    margin-top: 30px;
-}
-
-.payment-modal .payment-actions button {
-    flex: 1;
-    padding: 12px;
-    border-radius: var(--radius-sm);
-    font-size: 16px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
-}
-
-.payment-modal .cancel-btn {
-    background: var(--color-surface-muted);
-    border: none;
-    color: var(--color-text-muted);
-}
-
-.payment-modal .cancel-btn:hover {
-    background: var(--color-border);
-}
-
-.payment-modal .pay-btn {
-    background: var(--color-primary);
-    border: none;
-    color: var(--color-on-primary);
-}
-
-.payment-modal .pay-btn:hover {
-    background: var(--color-primary-hover);
-}
-
-.payment-modal .pay-btn:active,
-.payment-modal .cancel-btn:active,
-.payment-modal .add-balance-btn:active {
-    transform: translateY(1px);
+@media (max-width: 520px) {
+    .payment-modal { align-items: end; padding: 8px; }
+    .payment-form { max-height: calc(100vh - 16px); border-radius: var(--radius-lg); }
+    .form-row { flex-direction: column; gap: 0; }
 }

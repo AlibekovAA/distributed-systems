@@ -10,8 +10,8 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8000:8000"
-      - "8001:8001"
+      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:8001:8001"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/auth/health"]
       interval: 10s
@@ -33,7 +33,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "8002:8002"
+      - "127.0.0.1:8002:8002"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8002/auth/health"]
       interval: 10s

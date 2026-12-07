@@ -1,16 +1,10 @@
 from datetime import datetime
 
-import pytest
-from app.main import app
 from fastapi.testclient import TestClient
 
-client = TestClient(app)
 
-
-@pytest.mark.auth
-@pytest.mark.metrics
 class TestMetricsEndpoint:
-    def test_metrics_endpoint(self):
+    def test_metrics_endpoint(self, client: TestClient) -> None:
         response = client.get("/auth/metrics")
         assert response.status_code == 200
 
@@ -21,10 +15,7 @@ class TestMetricsEndpoint:
         assert "start_time" in data
         assert "uptime_seconds" in data
 
-        try:
-            datetime.fromisoformat(data["start_time"])
-        except ValueError:
-            pytest.fail("start_time is not in ISO format")
+        datetime.fromisoformat(data["start_time"])
 
         assert isinstance(data["version"], str)
         assert isinstance(data["requests_processed"], int)

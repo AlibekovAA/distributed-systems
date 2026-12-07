@@ -1,6 +1,8 @@
 from typing import Any, cast
 
 from sqlalchemy import func
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.logger import logging
@@ -34,20 +36,23 @@ def update_user_preferences(db: Session, user_id: int) -> None:
     max_count = max(category_counts.values())
     normalized_prefs = {category: (count / max_count) * 10.0 for category, count in category_counts.items()}
 
-    existing_prefs: dict[str, UserPreferences] = {
-        cast(str, pref.preference_name): pref
-        for pref in db.query(UserPreferences)
-        .filter(UserPreferences.user_id == user_id)
-        .filter(UserPreferences.preference_name.in_(normalized_prefs.keys()))
-        .all()
-    }
-
-    for category, value in normalized_prefs.items():
-        if category in existing_prefs:
-            preference = cast(Any, existing_prefs[category])
-            preference.preference_value = str(value)
-        else:
-            db.add(UserPreferences(user_id=user_id, preference_name=category, preference_value=str(value)))
+    values = [
+        {
+            "user_id": user_id,
+            "preference_name": category,
+            "preference_value": str(value),
+            "source": "computed",
+        }
+        for category, value in normalized_prefs.items()
+    ]
+    insert_factory = sqlite_insert if db.bind and db.bind.dialect.name == "sqlite" else postgresql_insert
+    statement = insert_factory(UserPreferences).values(values)
+    statement = statement.on_conflict_do_update(
+        index_elements=[UserPreferences.user_id, UserPreferences.preference_name],
+        set_={"preference_value": statement.excluded.preference_value},
+        where=UserPreferences.source == "computed",
+    )
+    db.execute(statement)
 
     db.flush()
     logging.info("User preferences updated")

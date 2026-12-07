@@ -2,6 +2,7 @@ package application
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	database "main/src/db"
@@ -56,11 +57,11 @@ func authorizeRequest(t *testing.T, request *http.Request, email string, role st
 	request.Header.Set("Authorization", "Bearer "+token)
 }
 
-func createTestUser(t *testing.T, app *Application, balance int) models.User {
+func createTestUser(t *testing.T, app *Application, balance int64) models.User {
 	t.Helper()
 	user := models.User{Name: "Test", Email: testEmail, HashedPassword: "hash", Balance: balance}
-	require.NoError(t, database.CreateUser(app.DB, user))
-	created, err := database.GetUserByEmail(app.DB, testEmail)
+	require.NoError(t, database.CreateUser(context.Background(), app.DB, user))
+	created, err := database.GetUserByEmail(context.Background(), app.DB, testEmail)
 	require.NoError(t, err)
 	return created
 }
@@ -124,6 +125,27 @@ func TestCreateProduct(t *testing.T) {
 	assert.Equal(t, 1, count)
 }
 
+func TestDeleteProductPreservesPurchaseHistory(t *testing.T) {
+	app := setupTestServer(t)
+	user := createTestUser(t, app, 1000)
+	product := createTestProduct(t, app, 100, 5)
+	require.NoError(t, database.AddProductToOrder(
+		context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID},
+	))
+	_, err := database.Checkout(context.Background(), app.DB, testEmail)
+	require.NoError(t, err)
+
+	request := httptest.NewRequest(http.MethodDelete, "/products/"+jsonNumber(product.ID), nil)
+	authorizeRequest(t, request, "admin@example.com", "admin")
+	response := httptest.NewRecorder()
+	app.Router.ServeHTTP(response, request)
+
+	assert.Equal(t, http.StatusConflict, response.Code)
+	var historyCount int
+	require.NoError(t, app.DB.Get(&historyCount, `SELECT COUNT(*) FROM history WHERE user_id = $1`, user.ID))
+	assert.Equal(t, 1, historyCount)
+}
+
 func TestGetProductsFallsBackWhenRabbitMQIsUnavailable(t *testing.T) {
 	app := setupTestServer(t)
 	createTestUser(t, app, 0)
@@ -168,7 +190,9 @@ func TestConcurrentReservationAllowsOnlyAvailableStock(t *testing.T) {
 		waitGroup.Add(1)
 		go func() {
 			defer waitGroup.Done()
-			errorsChannel <- database.AddProductToOrder(app.DB, models.Order{Email: testEmail, ProductID: product.ID})
+			errorsChannel <- database.AddProductToOrder(
+				context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID},
+			)
 		}()
 	}
 	waitGroup.Wait()
@@ -195,7 +219,7 @@ func TestRemoveFromOrderRestoresStock(t *testing.T) {
 	app := setupTestServer(t)
 	createTestUser(t, app, 0)
 	product := createTestProduct(t, app, 100, 2)
-	require.NoError(t, database.AddProductToOrder(app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
+	require.NoError(t, database.AddProductToOrder(context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
 	request := httptest.NewRequest(http.MethodDelete, "/order/"+testEmail+"/"+jsonNumber(product.ID), nil)
 	authorizeRequest(t, request, testEmail, "user")
 	response := httptest.NewRecorder()
@@ -211,8 +235,8 @@ func TestClearCartRestoresStock(t *testing.T) {
 	app := setupTestServer(t)
 	createTestUser(t, app, 0)
 	product := createTestProduct(t, app, 100, 3)
-	require.NoError(t, database.AddProductToOrder(app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
-	require.NoError(t, database.AddProductToOrder(app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
+	require.NoError(t, database.AddProductToOrder(context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
+	require.NoError(t, database.AddProductToOrder(context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
 	request := httptest.NewRequest(http.MethodPost, "/order/"+testEmail+"/clear", nil)
 	authorizeRequest(t, request, testEmail, "user")
 	response := httptest.NewRecorder()
@@ -228,7 +252,7 @@ func TestCheckoutUpdatesAllStateAtomically(t *testing.T) {
 	app := setupTestServer(t)
 	user := createTestUser(t, app, 1000)
 	product := createTestProduct(t, app, 100, 5)
-	require.NoError(t, database.AddProductToOrder(app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
+	require.NoError(t, database.AddProductToOrder(context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
 	request := httptest.NewRequest(http.MethodPost, "/order/"+testEmail+"/pay", bytes.NewBufferString(`{}`))
 	authorizeRequest(t, request, testEmail, "user")
 	response := httptest.NewRecorder()
@@ -236,9 +260,9 @@ func TestCheckoutUpdatesAllStateAtomically(t *testing.T) {
 	app.Router.ServeHTTP(response, request)
 
 	require.Equal(t, http.StatusOK, response.Code)
-	var balance int
+	var balance int64
 	require.NoError(t, app.DB.Get(&balance, `SELECT balance FROM users WHERE id = $1`, user.ID))
-	assert.Equal(t, 900, balance)
+	assert.Equal(t, int64(900), balance)
 	assertCartSize(t, app, 0)
 	var historyCount int
 	require.NoError(t, app.DB.Get(&historyCount, `SELECT COUNT(*) FROM history WHERE user_id = $1`, user.ID))
@@ -250,7 +274,7 @@ func TestConcurrentCheckoutChargesOnlyOnce(t *testing.T) {
 	app := setupTestServer(t)
 	user := createTestUser(t, app, 1000)
 	product := createTestProduct(t, app, 100, 5)
-	require.NoError(t, database.AddProductToOrder(app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
+	require.NoError(t, database.AddProductToOrder(context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
 
 	errorsChannel := make(chan error, 2)
 	var waitGroup sync.WaitGroup
@@ -258,7 +282,7 @@ func TestConcurrentCheckoutChargesOnlyOnce(t *testing.T) {
 		waitGroup.Add(1)
 		go func() {
 			defer waitGroup.Done()
-			_, err := database.Checkout(app.DB, testEmail)
+			_, err := database.Checkout(context.Background(), app.DB, testEmail)
 			errorsChannel <- err
 		}()
 	}
@@ -278,9 +302,9 @@ func TestConcurrentCheckoutChargesOnlyOnce(t *testing.T) {
 	}
 	assert.Equal(t, 1, successes)
 	assert.Equal(t, 1, notFound)
-	var balance int
+	var balance int64
 	require.NoError(t, app.DB.Get(&balance, `SELECT balance FROM users WHERE id = $1`, user.ID))
-	assert.Equal(t, 900, balance)
+	assert.Equal(t, int64(900), balance)
 }
 
 func assertProductQuantity(t *testing.T, app *Application, productID int64, expected int) {

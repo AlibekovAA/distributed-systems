@@ -7,10 +7,7 @@ import (
 	"main/src/config"
 	database "main/src/db"
 	"net/http"
-	"os"
-	"os/signal"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/gorilla/mux"
@@ -32,10 +29,11 @@ var (
 		[]string{"method", "endpoint"},
 	)
 
-	requestDuration = prometheus.NewSummaryVec(
-		prometheus.SummaryOpts{
-			Name: "product_http_request_duration_seconds",
-			Help: "Duration of HTTP requests",
+	requestDuration = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Name:    "product_http_request_duration_seconds",
+			Help:    "Duration of HTTP requests",
+			Buckets: []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10},
 		},
 		[]string{"method", "endpoint"},
 	)
@@ -64,10 +62,11 @@ var (
 		[]string{"queue"},
 	)
 
-	rabbitmqRequestDuration = prometheus.NewSummaryVec(
-		prometheus.SummaryOpts{
-			Name: "rabbitmq_request_duration_seconds",
-			Help: "Duration of RabbitMQ requests",
+	rabbitmqRequestDuration = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Name:    "rabbitmq_request_duration_seconds",
+			Help:    "Duration of RabbitMQ requests",
+			Buckets: []float64{0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10},
 		},
 		[]string{"queue"},
 	)
@@ -94,14 +93,12 @@ func initMetrics() {
 }
 
 type Application struct {
-	DB            database.DB
-	Router        *mux.Router
-	Addr          string
-	RabbitConn    *amqp.Connection
-	RabbitChannel *amqp.Channel
-	RabbitMQ      *RabbitMQ
-	JWTSecret     string
-	JWTAlgorithm  string
+	DB           database.DB
+	Router       *mux.Router
+	Addr         string
+	RabbitConn   *amqp.Connection
+	JWTSecret    string
+	JWTAlgorithm string
 }
 
 func NewApplication() *Application {
@@ -133,27 +130,28 @@ func (app *Application) Configure(ctx context.Context, cfg *config.Config) error
 
 	app.RabbitConn = conn
 
-	ch, err := conn.Channel()
-	if err != nil {
-		conn.Close()
-		db.Close()
-		return fmt.Errorf("open RabbitMQ channel: %w", err)
-	}
-
-	app.RabbitChannel = ch
-
-	app.RabbitMQ = &RabbitMQ{
-		channel: app.RabbitChannel,
-	}
-
 	return nil
 }
 
 func (app *Application) Run(ctx context.Context) {
 	initMetrics()
 	app.RegisterHandlers()
-	apiServer := &http.Server{Addr: app.Addr, Handler: corsMiddleware(app.Router), ReadHeaderTimeout: 5 * time.Second}
-	metricsServer := &http.Server{Addr: ":8081", Handler: promhttp.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	apiServer := &http.Server{
+		Addr:              app.Addr,
+		Handler:           corsMiddleware(app.Router),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	metricsServer := &http.Server{
+		Addr:              ":8081",
+		Handler:           promhttp.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
 	serverErr := make(chan error, 2)
 
 	go func() {
@@ -170,12 +168,10 @@ func (app *Application) Run(ctx context.Context) {
 		}
 	}()
 
-	stopCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	select {
 	case err := <-serverErr:
 		log.Printf("Product-catalog-service stopped unexpectedly: %v", err)
-	case <-stopCtx.Done():
+	case <-ctx.Done():
 		log.Println("Shutting down product-catalog-service")
 	}
 
@@ -186,11 +182,6 @@ func (app *Application) Run(ctx context.Context) {
 	}
 	if err := metricsServer.Shutdown(shutdownCtx); err != nil {
 		log.Printf("Metrics server shutdown failed: %v", err)
-	}
-	if app.RabbitChannel != nil {
-		if err := app.RabbitChannel.Close(); err != nil {
-			log.Printf("RabbitMQ channel close failed: %v", err)
-		}
 	}
 	if app.RabbitConn != nil {
 		if err := app.RabbitConn.Close(); err != nil {

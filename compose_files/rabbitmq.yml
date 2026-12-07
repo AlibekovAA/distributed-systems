@@ -4,11 +4,13 @@ services:
     container_name: rabbitmq
     restart: unless-stopped
     ports:
-      - "15672:15672"
-      - "5672:5672"
-      - "15692:15692"
+      - "127.0.0.1:15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15692:15692"
     environment:
       - RABBITMQ_CONFIG_FILE=/etc/rabbitmq/rabbitmq.conf
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USER}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
       - RABBITMQ_LOGS=${RABBITMQ_LOGS}
       - RABBITMQ_SASL_LOGS=${RABBITMQ_SASL_LOGS}
     env_file: "../.env"

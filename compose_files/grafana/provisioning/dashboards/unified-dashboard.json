@@ -428,8 +428,28 @@
       "type": "timeseries",
       "targets": [
         {
-          "expr": "rate(auth_http_request_duration_seconds_sum[5m]) / rate(auth_http_request_duration_seconds_count[5m])",
-          "legendFormat": "{{method}} {{endpoint}}"
+          "expr": "histogram_quantile(0.50, sum by (le, method, endpoint) (rate(auth_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "Auth p50 {{method}} {{endpoint}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, method, endpoint) (rate(auth_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "Auth p95 {{method}} {{endpoint}}"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, method, endpoint) (rate(auth_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "Auth p99 {{method}} {{endpoint}}"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, method, endpoint) (rate(product_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "Catalog p50 {{method}} {{endpoint}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, method, endpoint) (rate(product_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "Catalog p95 {{method}} {{endpoint}}"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, method, endpoint) (rate(product_http_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "Catalog p99 {{method}} {{endpoint}}"
         }
       ]
     },

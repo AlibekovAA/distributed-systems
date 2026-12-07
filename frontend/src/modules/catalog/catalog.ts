@@ -5,6 +5,7 @@ import { authGuard } from '../../utils/authGuard.js';
 import LoaderManager from '../../utils/loader.js';
 import { initializeLogout } from '../../utils/logout.js';
 import { createEmptyStateIcon } from '../../utils/stateIcon.js';
+import { formatCurrency } from '../../utils/currency.js';
 
 function createProductCard({ id, name, description, price, quantity }: Product): HTMLElement {
     const productCard = document.createElement('article');
@@ -26,7 +27,7 @@ function createProductCard({ id, name, description, price, quantity }: Product):
 
     const productPrice = document.createElement('div');
     productPrice.className = 'product-price';
-    productPrice.textContent = `${price} ₽`;
+    productPrice.textContent = formatCurrency(price);
 
     const productQuantity = document.createElement('div');
     productQuantity.className = 'product-quantity';

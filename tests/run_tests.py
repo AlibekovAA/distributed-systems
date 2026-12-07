@@ -1,146 +1,56 @@
 #!/usr/bin/env python3
-import logging
 import os
-import shutil
 import subprocess
+import sys
 import time
+from pathlib import Path
+from typing import Final
+
+TESTS_DIR: Final = Path(__file__).resolve().parent
+COMPOSE_FILE: Final = "docker-compose.test.yml"
+TEST_SERVICES: Final = ("auth-tests", "catalog-tests", "recommendation-tests")
 
 
-def setup_logger() -> logging.Logger:
-    logger = logging.getLogger("test_runner")
-    logger.setLevel(logging.ERROR)
-    formatter = logging.Formatter("%(asctime)s - %(name)s - %(levelname)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
-
-    console_handler = logging.StreamHandler()
-    console_handler.setFormatter(formatter)
-    logger.addHandler(console_handler)
-
-    return logger
+def run(command: list[str], *, check: bool = True) -> int:
+    result = subprocess.run(command, cwd=TESTS_DIR, check=False)
+    if check and result.returncode != 0:
+        raise subprocess.CalledProcessError(result.returncode, command)
+    return result.returncode
 
 
-def clean_directory(path: str) -> None:
-    if os.path.exists(path):
-        shutil.rmtree(path, ignore_errors=True)
-        os.makedirs(path, exist_ok=True)
+def compose(*arguments: str, check: bool = True) -> int:
+    return run(["docker", "compose", "-f", COMPOSE_FILE, *arguments], check=check)
 
 
-def print_container_logs(logger: logging.Logger, service_name: str) -> None:
-    try:
-        logger.info(f"\n========= Logs for {service_name} =========")
-        subprocess.run(["docker", "compose", "-f", "docker-compose.test.yml", "logs", service_name], check=True)
-        logger.info(f"========= End of logs for {service_name} =========")
-    except subprocess.CalledProcessError as e:
-        logger.error(f"Failed to get logs for {service_name}: {e}")
-
-
-def run_test_suite(logger: logging.Logger, service_name: str) -> bool:
-    try:
-        logger.info(f"Running tests for {service_name}...")
-        result = subprocess.run(
-            ["docker", "compose", "-f", "docker-compose.test.yml", "run", "--rm", f"{service_name}-tests"], check=False
-        )
-        return result.returncode == 0
-    except Exception as e:
-        logger.error(f"{service_name} tests failed with error: {e}")
-        return False
-
-
-def run_tests() -> None:
-    logger = setup_logger()
-    script_dir: str = os.path.dirname(os.path.abspath(__file__))
-    os.chdir(script_dir)
-
-    for directory in ["allure-report", "allure-results"]:
-        clean_directory(directory)
-
-    test_failures = []
+def main() -> int:
+    started = time.perf_counter()
+    failed_services: list[str] = []
+    return_code = 0
 
     try:
-        subprocess.run(["docker", "build", "-t", "base-test:latest", "-f", "base-test.Dockerfile", "."], check=True)
+        compose("build", *TEST_SERVICES)
+        compose("up", "-d", "--wait", "--wait-timeout", "90", "postgres-test", "rabbitmq-test")
 
-        subprocess.run(["docker", "compose", "-f", "docker-compose.test.yml", "build"], check=True)
-
-        subprocess.run(
-            ["docker", "compose", "-f", "docker-compose.test.yml", "up", "-d", "postgres-test", "rabbitmq-test"],
-            check=True,
-        )
-
-        time.sleep(15)
-
-        subprocess.run(
-            [
-                "docker",
-                "compose",
-                "-f",
-                "docker-compose.test.yml",
-                "up",
-                "-d",
-                "auth-service",
-                "product-catalog-service",
-            ],
-            check=True,
-        )
-
-        if not run_test_suite(logger, "auth"):
-            test_failures.append("auth-service")
-
-        if not run_test_suite(logger, "catalog"):
-            test_failures.append("product-catalog-service")
-
-        if test_failures:
-            logger.error(f"Tests failed for services: {', '.join(test_failures)}")
-        else:
-            logger.info("All tests completed successfully")
-
-        try:
-            subprocess.run(
-                [
-                    "docker",
-                    "run",
-                    "--rm",
-                    "-v",
-                    f"{script_dir}/allure-results:/allure-results",
-                    "-v",
-                    f"{script_dir}/allure-report:/allure-report",
-                    "base-test:latest",
-                    "allure",
-                    "generate",
-                    "/allure-results",
-                    "-o",
-                    "/allure-report",
-                    "--clean",
-                    "--single-file",
-                ],
-                check=True,
-            )
-            logger.info("Allure reports generated successfully.")
-            logger.info(f"Report is available at: {os.path.join(script_dir, 'allure-report')}")
-        except subprocess.CalledProcessError as e:
-            logger.error(f"Failed to generate Allure report: {e}")
-
-        if test_failures:
-            raise RuntimeError(f"Tests failed for services: {', '.join(test_failures)}")
-
-    except Exception as e:
-        logger.error(f"Test execution failed: {e}")
-        raise
+        for service in TEST_SERVICES:
+            if compose("run", "--rm", "--no-deps", service, check=False) != 0:
+                failed_services.append(service)
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"Test environment failed: {error}", file=sys.stderr)
+        return_code = 1
+    else:
+        return_code = int(bool(failed_services))
+        if failed_services:
+            print(f"Failed test services: {', '.join(failed_services)}", file=sys.stderr)
     finally:
-        logger.info("Printing final service logs before shutdown...")
-        services = [
-            "postgres-test",
-            "rabbitmq-test",
-            "auth-service",
-            "product-catalog-service",
-            "auth-tests",
-            "catalog-tests",
-        ]
+        if compose("down", "--remove-orphans", check=False) != 0:
+            print("Failed to clean up the test environment", file=sys.stderr)
+            return_code = 1
+        elapsed = time.perf_counter() - started
+        print(f"Backend test run completed in {elapsed:.2f}s")
 
-        for service in services:
-            print_container_logs(logger, service)
-
-        logger.info("Shutting down test environment...")
-        subprocess.run(["docker", "compose", "-f", "docker-compose.test.yml", "down"], check=False)
+    return return_code
 
 
 if __name__ == "__main__":
-    run_tests()
+    os.environ.setdefault("COMPOSE_PROGRESS", "plain")
+    raise SystemExit(main())

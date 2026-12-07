@@ -1,8 +1,11 @@
 package database
 
-import "main/src/models"
+import (
+	"context"
+	"main/src/models"
+)
 
-func GetHistoryResponses(db DB, userID int64) ([]models.HistoryResponse, error) {
+func GetHistoryResponses(ctx context.Context, db DB, userID int64) ([]models.HistoryResponse, error) {
 	var rows []struct {
 		OrderNumber int64  `db:"order_number"`
 		ID          int64  `db:"id"`
@@ -11,7 +14,7 @@ func GetHistoryResponses(db DB, userID int64) ([]models.HistoryResponse, error) 
 		Price       int64  `db:"price"`
 		Quantity    int    `db:"quantity"`
 	}
-	err := db.Select(&rows, `
+	err := db.SelectContext(ctx, &rows, `
 		SELECT h.order_number, p.id, p.name, p.description, p.price, p.quantity
 		FROM history h
 		JOIN product p ON p.id = h.product_id
@@ -38,7 +41,7 @@ func GetHistoryResponses(db DB, userID int64) ([]models.HistoryResponse, error) 
 			Price:       row.Price,
 			Quantity:    row.Quantity,
 		})
-		response.TotalPrice += int(row.Price)
+		response.TotalPrice += row.Price
 	}
 
 	return responses, nil

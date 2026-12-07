@@ -18,7 +18,6 @@ format:
 	uv run ruff format backend tests swagger
 
 test:
-	cd backend/recommendation-service && uv run --project ../.. python -m pytest tests
 	uv run python tests/run_tests.py
 
 run:

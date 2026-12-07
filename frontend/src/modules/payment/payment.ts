@@ -2,18 +2,22 @@ import { AuthService } from '../../services/authService.js';
 import NotificationManager from '../../utils/notifications.js';
 import LoaderManager from '../../utils/loader.js';
 import { handleDialogKeydown } from '../../utils/dialog.js';
+import { announceBalance } from '../../utils/balance.js';
+import { formatCurrency } from '../../utils/currency.js';
+
+const BALANCE_TOP_UP = 100000;
 
 export async function showPaymentModal(totalAmount: number): Promise<boolean> {
     return new Promise((resolve) => {
         const previouslyFocused = document.activeElement as HTMLElement | null;
         const modal = document.createElement('div');
-        modal.className = 'payment-modal';
+        modal.className = 'dialog-backdrop payment-modal';
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-modal', 'true');
         modal.setAttribute('aria-labelledby', 'paymentTitle');
 
         modal.innerHTML = `
-            <div class="payment-form">
+            <div class="dialog-surface payment-form">
                 <h2 id="paymentTitle">Payment</h2>
                 <div class="payment-total">Total: <span class="payment-total-value"></span></div>
 
@@ -61,7 +65,7 @@ export async function showPaymentModal(totalAmount: number): Promise<boolean> {
                 </div>
 
                 <div class="add-balance-section">
-                    <button class="add-balance-btn">Add 100,000 ₽ to Balance</button>
+                    <button class="add-balance-btn">Add ${formatCurrency(BALANCE_TOP_UP)} to Balance</button>
                 </div>
 
                 <div class="payment-actions">
@@ -71,8 +75,8 @@ export async function showPaymentModal(totalAmount: number): Promise<boolean> {
             </div>
         `;
 
-        modal.querySelector<HTMLElement>('.payment-total-value')!.textContent = `${totalAmount} ₽`;
-        modal.querySelector<HTMLElement>('.payment-button-total')!.textContent = `${totalAmount} ₽`;
+        modal.querySelector<HTMLElement>('.payment-total-value')!.textContent = formatCurrency(totalAmount);
+        modal.querySelector<HTMLElement>('.payment-button-total')!.textContent = formatCurrency(totalAmount);
 
         document.body.appendChild(modal);
         modal.querySelector<HTMLInputElement>('#cardNumber')?.focus();
@@ -91,7 +95,8 @@ export async function showPaymentModal(totalAmount: number): Promise<boolean> {
             addBalanceBtn.disabled = true;
             addBalanceBtn.setAttribute('aria-busy', 'true');
             try {
-                await LoaderManager.wrap(AuthService.addBalance(100000));
+                const result = await LoaderManager.wrap(AuthService.addBalance(BALANCE_TOP_UP));
+                announceBalance(result.new_balance);
                 NotificationManager.success('Balance updated successfully');
             } catch {
                 NotificationManager.error('Failed to update balance');

@@ -25,6 +25,8 @@ from services.auth_service import (
     get_password_hash,
     verify_password,
 )
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import db_dependency, get_current_user, token_dependency
@@ -44,7 +46,10 @@ def register(user: UserCreate, db: Session = db_dependency):
         logging.info("Registration failed: email already registered")
         raise HTTPException(status_code=400, detail="Email already registered")
 
-    new_user = create_user(db=db, email=user.email, password=user.password, name=user.name)
+    try:
+        new_user = create_user(db=db, email=user.email, password=user.password, name=user.name)
+    except IntegrityError:
+        raise HTTPException(status_code=400, detail="Email already registered") from None
     logging.info("User registered")
     return new_user
 
@@ -57,7 +62,7 @@ def login(user: UserLogin, db: Session = db_dependency):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     role = "admin" if db_user.email.lower() == ADMIN_EMAIL else "user"
-    token_data = {"sub": db_user.email, "role": role}
+    token_data = {"sub": db_user.email, "role": role, "ver": db_user.token_version}
     access_token = create_access_token(data=token_data)
     refresh_token = create_refresh_token(data=token_data)
     LOGIN_COUNT.inc()
@@ -89,10 +94,10 @@ def refresh_token(request: RefreshTokenRequest, db: Session = db_dependency):
         raise credentials_exception
 
     user = db.query(UserModel).filter(UserModel.email == email).first()
-    if not user:
+    if not user or payload.get("ver") != user.token_version:
         raise credentials_exception
     role = "admin" if user.email.lower() == ADMIN_EMAIL else "user"
-    access_token = create_access_token(data={"sub": user.email, "role": role})
+    access_token = create_access_token(data={"sub": user.email, "role": role, "ver": user.token_version})
     logging.info("Access token refreshed")
     return {"access_token": access_token, "token_type": "bearer"}
 
@@ -112,6 +117,7 @@ def change_password(password_data: PasswordChange, token: str = token_dependency
     if len(password_data.new_password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
     current_user.hashed_password = get_password_hash(password_data.new_password)
+    current_user.token_version += 1
     db.commit()
     logging.info("Password changed successfully")
     return {"message": "Password changed successfully"}
@@ -150,12 +156,28 @@ def save_preferences(
     categories_by_id: dict[int, Category] = {
         cast(int, category.id): category for category in db.query(Category).filter(Category.id.in_(category_ids)).all()
     }
-    for pref in preferences:
-        category = categories_by_id.get(pref.category_id)
-        if category:
-            db.add(
-                UserPreference(user_id=current_user.id, preference_name=category.name, preference_value=str(pref.score))
-            )
+    values_by_name = {
+        categories_by_id[pref.category_id].name: str(pref.score)
+        for pref in preferences
+        if pref.category_id in categories_by_id
+    }
+    if values_by_name:
+        statement = insert(UserPreference).values(
+            [
+                {
+                    "user_id": current_user.id,
+                    "preference_name": name,
+                    "preference_value": value,
+                    "source": "manual",
+                }
+                for name, value in values_by_name.items()
+            ]
+        )
+        statement = statement.on_conflict_do_update(
+            index_elements=[UserPreference.user_id, UserPreference.preference_name],
+            set_={"preference_value": statement.excluded.preference_value, "source": "manual"},
+        )
+        db.execute(statement)
     db.commit()
     return {"success": True}
 

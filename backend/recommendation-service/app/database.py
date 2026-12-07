@@ -11,7 +11,9 @@ Base = declarative_base()
 database_url = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 engine_options: dict[str, Any] = {"pool_pre_ping": True, "pool_recycle": 3600}
 if not database_url.startswith("sqlite"):
-    engine_options.update({"pool_size": 20, "max_overflow": 10, "connect_args": {"connect_timeout": 5}})
+    engine_options.update(
+        {"pool_size": 5, "max_overflow": 5, "pool_timeout": 10, "connect_args": {"connect_timeout": 5}}
+    )
 engine = create_engine(database_url, **engine_options)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

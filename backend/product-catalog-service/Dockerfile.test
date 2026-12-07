@@ -11,8 +11,6 @@ ENV PATH="${GOPATH}/bin:${PATH}"
 
 RUN go mod download
 
-RUN go install gotest.tools/gotestsum@v1.12.0
-
 COPY src ./src
 
-CMD ["sh", "-c", "gotestsum --format testname --junitfile /app/allure-results/go-test-report.xml -- ./src/... -v"]
+CMD ["sh", "-c", "go test -coverpkg=./src/... -coverprofile=/tmp/coverage.out ./src/... && go tool cover -func=/tmp/coverage.out && go tool cover -func=/tmp/coverage.out | awk '/^total:/ { gsub(/%/, \"\", $3); exit ($3 + 0 < 80) }'"]

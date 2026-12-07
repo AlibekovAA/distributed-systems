@@ -1,9 +1,11 @@
 package database
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"main/src/models"
+	"math"
 	"sort"
 
 	"github.com/jmoiron/sqlx"
@@ -15,25 +17,26 @@ var (
 	ErrOrderNotFound     = errors.New("order not found")
 	ErrProductNotFound   = errors.New("product not found")
 	ErrProductOutOfStock = errors.New("product is out of stock")
+	ErrAmountOverflow    = errors.New("order amount overflow")
 )
 
 type CheckoutResult struct {
-	RequiredAmount int
-	CurrentBalance int
+	RequiredAmount int64
+	CurrentBalance int64
 }
 
-func AddProductToOrder(db DB, order models.Order) error {
-	tx, err := db.Beginx()
+func AddProductToOrder(ctx context.Context, db DB, order models.Order) error {
+	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if err = lockUserCart(tx, order.Email); err != nil {
+	if err = lockUserCart(ctx, tx, order.Email); err != nil {
 		return err
 	}
 
 	var quantity int
-	err = tx.Get(&quantity, `SELECT quantity FROM product WHERE id = $1 FOR UPDATE`, order.ProductID)
+	err = tx.GetContext(ctx, &quantity, `SELECT quantity FROM product WHERE id = $1 FOR UPDATE`, order.ProductID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrProductNotFound
 	}
@@ -44,7 +47,7 @@ func AddProductToOrder(db DB, order models.Order) error {
 		return ErrProductOutOfStock
 	}
 
-	if _, err = tx.Exec(
+	if _, err = tx.ExecContext(ctx,
 		`INSERT INTO "order" (email, product_id) VALUES ($1, $2)`,
 		order.Email,
 		order.ProductID,
@@ -52,22 +55,22 @@ func AddProductToOrder(db DB, order models.Order) error {
 		return err
 	}
 
-	if _, err = tx.Exec(`UPDATE product SET quantity = quantity - 1 WHERE id = $1`, order.ProductID); err != nil {
+	if _, err = tx.ExecContext(ctx, `UPDATE product SET quantity = quantity - 1 WHERE id = $1`, order.ProductID); err != nil {
 		return err
 	}
 
 	return tx.Commit()
 }
 
-func GetOrder(db DB, email string) ([]models.Order, error) {
+func GetOrder(ctx context.Context, db DB, email string) ([]models.Order, error) {
 	var orders []models.Order
-	err := db.Select(&orders, `SELECT id, email, product_id FROM "order" WHERE email = $1 ORDER BY id`, email)
+	err := db.SelectContext(ctx, &orders, `SELECT id, email, product_id FROM "order" WHERE email = $1 ORDER BY id`, email)
 	return orders, err
 }
 
-func GetOrderProducts(db DB, email string) ([]models.Product, error) {
+func GetOrderProducts(ctx context.Context, db DB, email string) ([]models.Product, error) {
 	var products []models.Product
-	err := db.Select(&products, `
+	err := db.SelectContext(ctx, &products, `
 		SELECT p.id, p.name, p.description, p.price, p.quantity
 		FROM "order" o
 		JOIN product p ON p.id = o.product_id
@@ -76,17 +79,17 @@ func GetOrderProducts(db DB, email string) ([]models.Product, error) {
 	return products, err
 }
 
-func DeleteProductFromOrder(db DB, order models.Order) error {
-	tx, err := db.Beginx()
+func DeleteProductFromOrder(ctx context.Context, db DB, order models.Order) error {
+	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if err = lockUserCart(tx, order.Email); err != nil {
+	if err = lockUserCart(ctx, tx, order.Email); err != nil {
 		return err
 	}
 
-	if _, err = tx.Exec(`
+	if _, err = tx.ExecContext(ctx, `
 		WITH deleted AS (
 			DELETE FROM "order"
 			WHERE email = $1 AND product_id = $2
@@ -104,17 +107,17 @@ func DeleteProductFromOrder(db DB, order models.Order) error {
 	return tx.Commit()
 }
 
-func ClearUserCart(db DB, email string) error {
-	tx, err := db.Beginx()
+func ClearUserCart(ctx context.Context, db DB, email string) error {
+	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if err = lockUserCart(tx, email); err != nil {
+	if err = lockUserCart(ctx, tx, email); err != nil {
 		return err
 	}
 
-	if _, err = tx.Exec(`
+	if _, err = tx.ExecContext(ctx, `
 		UPDATE product AS p
 		SET quantity = p.quantity + cart.quantity
 		FROM (
@@ -127,32 +130,32 @@ func ClearUserCart(db DB, email string) error {
 		return err
 	}
 
-	if _, err = tx.Exec(`DELETE FROM "order" WHERE email = $1`, email); err != nil {
+	if _, err = tx.ExecContext(ctx, `DELETE FROM "order" WHERE email = $1`, email); err != nil {
 		return err
 	}
 
 	return tx.Commit()
 }
 
-func Checkout(db DB, email string) (CheckoutResult, error) {
-	tx, err := db.Beginx()
+func Checkout(ctx context.Context, db DB, email string) (CheckoutResult, error) {
+	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return CheckoutResult{}, err
 	}
 	defer tx.Rollback()
-	if err = lockUserCart(tx, email); err != nil {
+	if err = lockUserCart(ctx, tx, email); err != nil {
 		return CheckoutResult{}, err
 	}
 
 	var user struct {
 		ID      int64 `db:"id"`
-		Balance int   `db:"balance"`
+		Balance int64 `db:"balance"`
 	}
-	if err = tx.Get(&user, `SELECT id, balance FROM users WHERE email = $1 FOR UPDATE`, email); err != nil {
+	if err = tx.GetContext(ctx, &user, `SELECT id, balance FROM users WHERE email = $1 FOR UPDATE`, email); err != nil {
 		return CheckoutResult{}, err
 	}
 
-	rows, err := tx.Queryx(`SELECT product_id FROM "order" WHERE email = $1 ORDER BY product_id, id FOR UPDATE`, email)
+	rows, err := tx.QueryxContext(ctx, `SELECT product_id FROM "order" WHERE email = $1 ORDER BY product_id, id FOR UPDATE`, email)
 	if err != nil {
 		return CheckoutResult{}, err
 	}
@@ -178,7 +181,7 @@ func Checkout(db DB, email string) (CheckoutResult, error) {
 		ID    int64 `db:"id"`
 		Price int64 `db:"price"`
 	}
-	if err = tx.Select(
+	if err = tx.SelectContext(ctx,
 		&products,
 		`SELECT id, price FROM product WHERE id = ANY($1) ORDER BY id FOR UPDATE`,
 		pq.Array(productIDs),
@@ -189,9 +192,17 @@ func Checkout(db DB, email string) (CheckoutResult, error) {
 		return CheckoutResult{}, ErrProductNotFound
 	}
 
-	totalPrice := 0
+	var totalPrice int64
 	for _, product := range products {
-		totalPrice += int(product.Price) * productCounts[product.ID]
+		count := int64(productCounts[product.ID])
+		if product.Price > 0 && count > math.MaxInt64/product.Price {
+			return CheckoutResult{}, ErrAmountOverflow
+		}
+		lineTotal := product.Price * count
+		if totalPrice > math.MaxInt64-lineTotal {
+			return CheckoutResult{}, ErrAmountOverflow
+		}
+		totalPrice += lineTotal
 	}
 
 	result := CheckoutResult{RequiredAmount: totalPrice, CurrentBalance: user.Balance}
@@ -200,7 +211,7 @@ func Checkout(db DB, email string) (CheckoutResult, error) {
 	}
 
 	var orderNumber int64
-	err = tx.Get(&orderNumber, `
+	err = tx.GetContext(ctx, &orderNumber, `
 		INSERT INTO user_order_counters (user_id, next_order_number)
 		VALUES ($1, 2)
 		ON CONFLICT (user_id) DO UPDATE
@@ -210,7 +221,7 @@ func Checkout(db DB, email string) (CheckoutResult, error) {
 		return CheckoutResult{}, err
 	}
 
-	if _, err = tx.Exec(`UPDATE users SET balance = balance - $1 WHERE id = $2`, totalPrice, user.ID); err != nil {
+	if _, err = tx.ExecContext(ctx, `UPDATE users SET balance = balance - $1 WHERE id = $2`, totalPrice, user.ID); err != nil {
 		return CheckoutResult{}, err
 	}
 
@@ -218,7 +229,7 @@ func Checkout(db DB, email string) (CheckoutResult, error) {
 	for index, productID := range productIDs {
 		productCountValues[index] = productCounts[productID]
 	}
-	if _, err = tx.Exec(`
+	if _, err = tx.ExecContext(ctx, `
 		INSERT INTO history (user_id, product_id, order_number)
 		SELECT $1, products.product_id, $2
 		FROM unnest($3::bigint[], $4::integer[]) WITH ORDINALITY AS products(product_id, quantity, position)
@@ -232,14 +243,14 @@ func Checkout(db DB, email string) (CheckoutResult, error) {
 		return CheckoutResult{}, err
 	}
 
-	if _, err = tx.Exec(
+	if _, err = tx.ExecContext(ctx,
 		`UPDATE product SET quantity = quantity + 10 WHERE id = ANY($1) AND quantity < 3`,
 		pq.Array(productIDs),
 	); err != nil {
 		return CheckoutResult{}, err
 	}
 
-	if _, err = tx.Exec(`DELETE FROM "order" WHERE email = $1`, email); err != nil {
+	if _, err = tx.ExecContext(ctx, `DELETE FROM "order" WHERE email = $1`, email); err != nil {
 		return CheckoutResult{}, err
 	}
 
@@ -255,7 +266,7 @@ func sortedProductIDs(counts map[int64]int) []int64 {
 	return ids
 }
 
-func lockUserCart(tx *sqlx.Tx, email string) error {
-	_, err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtext($1))`, email)
+func lockUserCart(ctx context.Context, tx *sqlx.Tx, email string) error {
+	_, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext($1))`, email)
 	return err
 }
