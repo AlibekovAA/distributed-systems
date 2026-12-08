@@ -10,7 +10,8 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH=/app
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project --no-default-groups --group recommendation --group test
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-install-project --no-default-groups --group recommendation --group test
 
 COPY backend/recommendation-service/ ./
 

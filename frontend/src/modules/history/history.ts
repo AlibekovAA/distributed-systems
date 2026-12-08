@@ -139,7 +139,7 @@ function renderHistoryContent(historyContent: Element, content: HTMLElement): vo
 }
 
 async function initializeHistory() {
-    if (!authGuard()) return;
+    if (!(await authGuard())) return;
 
     const historyContent = document.querySelector('.history-content');
     if (!historyContent) return;

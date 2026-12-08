@@ -1,6 +1,8 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+ALLOWED_PREFERENCE_SCORES = frozenset({2, 4, 6, 8, 10})
 
 
 class UserCreate(BaseModel):
@@ -50,7 +52,17 @@ class BalanceResponse(BaseModel):
 
 class UserPreferenceCreate(BaseModel):
     category_id: int
-    score: int = Field(..., ge=1, le=10)
+    score: int
+
+    @field_validator("score")
+    @classmethod
+    def validate_score(cls, score: int) -> int:
+        if score not in ALLOWED_PREFERENCE_SCORES:
+            raise ValueError("score must be one of: 2, 4, 6, 8, 10")
+        return score
+
+
+PreferenceSubmission = list[UserPreferenceCreate]
 
 
 class Category(BaseModel):

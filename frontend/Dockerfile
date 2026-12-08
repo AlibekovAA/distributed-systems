@@ -3,10 +3,12 @@ FROM node:23-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
-COPY tsconfig.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci
 
-COPY . .
+COPY tsconfig.json ./
+COPY scripts ./scripts
+COPY src ./src
 RUN npm run build
 
 FROM nginx:alpine

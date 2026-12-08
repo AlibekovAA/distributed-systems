@@ -1,0 +1,8 @@
+.env
+.env.*
+vendor
+.go-cache
+.go-mod-cache
+coverage*.out
+*.log
+**/*.log

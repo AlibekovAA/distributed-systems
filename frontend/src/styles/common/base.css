@@ -169,6 +169,40 @@ body {
     -webkit-font-smoothing: antialiased;
     transition: color var(--duration-medium) var(--ease-standard), background-color var(--duration-medium) var(--ease-standard);
 }
+.route-pending { overflow: hidden; }
+.route-pending > * { visibility: hidden; }
+.route-pending::before {
+    content: "L";
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 18px;
+    color: var(--color-primary);
+    background: var(--color-glass-strong);
+    box-shadow: var(--shadow-glass);
+    font-size: 1.25rem;
+    font-weight: 700;
+    transform: translate(-50%, -50%);
+    visibility: visible;
+}
+.route-pending::after {
+    content: "Verifying your account…";
+    position: fixed;
+    top: calc(50% + 48px);
+    left: 50%;
+    z-index: 2000;
+    color: var(--color-text-muted);
+    font-size: var(--font-sm);
+    transform: translateX(-50%);
+    visibility: visible;
+}
+.route-guard-error { margin-top: clamp(80px, 14vh, 160px); }
 button, input { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }

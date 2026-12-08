@@ -145,7 +145,7 @@ function renderCart(container: HTMLElement, cartItems: Product[]): void {
 }
 
 async function initializeCart() {
-    if (!authGuard()) return;
+    if (!(await authGuard())) return;
 
     const cartItemsContainer = document.querySelector('.cart-items-container');
     if (!(cartItemsContainer instanceof HTMLElement)) return;

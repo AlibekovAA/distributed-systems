@@ -1,13 +1,21 @@
 .git
+.env
+.env.*
+**/.env
+**/.env.*
 .venv
 .uv-cache
 .uv-python
 .go-cache
 .go-mod-cache
+**/.venv
 **/.uv-cache
 **/.uv-python
 **/.go-cache
 **/.go-mod-cache
+**/node_modules
+**/dist
+**/vendor
 .coverage
 **/.coverage
 **/coverage*.out
@@ -15,6 +23,8 @@
 **/.pytest_cache
 **/.mypy_cache
 **/.ruff_cache
-frontend/node_modules
-frontend/dist
+**/.npm
+**/.cache
+**/*.log
+**/.DS_Store
 

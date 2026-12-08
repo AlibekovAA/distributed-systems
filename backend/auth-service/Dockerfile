@@ -16,7 +16,8 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-install-project --only-group auth
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-install-project --only-group auth
 
 COPY backend/auth-service/ .
 

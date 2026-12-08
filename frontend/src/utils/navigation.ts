@@ -2,6 +2,7 @@ import { syncThemeControls } from './theme.js';
 import { AuthService } from '../services/authService.js';
 import { BALANCE_REFRESH_EVENT, BALANCE_UPDATED_EVENT } from './balance.js';
 import { formatCurrency } from './currency.js';
+import { authGuard } from './authGuard.js';
 
 interface NavigationItem {
     label: string;
@@ -63,7 +64,9 @@ async function refreshBalance(): Promise<void> {
     }
 }
 
-function renderNavigation(): void {
+async function renderNavigation(): Promise<void> {
+    if (!(await authGuard())) return;
+
     const navigation = document.querySelector<HTMLElement>('.side-menu');
     if (!navigation) return;
 
@@ -116,4 +119,4 @@ window.addEventListener(BALANCE_UPDATED_EVENT, (event) => {
 });
 window.addEventListener(BALANCE_REFRESH_EVENT, () => void refreshBalance());
 
-renderNavigation();
+void renderNavigation();

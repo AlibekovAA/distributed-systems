@@ -1,21 +1,19 @@
 import socket
-from typing import List, cast
+from typing import cast
 
 from fastapi import APIRouter, HTTPException, status
 from jose import JWTError, jwt
-from models.category_model import Category
-from models.preference_model import UserPreference
 from models.user_model import User as UserModel
 from models.user_schemas import (
     BalanceResponse,
     BalanceUpdate,
     PasswordChange,
+    PreferenceSubmission,
     RefreshTokenRequest,
     Token,
     User,
     UserCreate,
     UserLogin,
-    UserPreferenceCreate,
 )
 from services.auth_service import (
     authenticate_user,
@@ -25,7 +23,11 @@ from services.auth_service import (
     get_password_hash,
     verify_password,
 )
-from sqlalchemy.dialects.postgresql import insert
+from services.preference_service import (
+    PreferenceValidationError,
+    get_onboarding_status,
+    save_user_preferences,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -138,47 +140,21 @@ def add_balance(balance_data: BalanceUpdate, token: str = token_dependency, db: 
 @router.get("/preferences/check")
 def check_preferences(token: str = token_dependency, db: Session = db_dependency):
     current_user = get_current_user(token, db)
-    has_preferences = db.query(UserPreference).filter(UserPreference.user_id == current_user.id).first() is not None
+    has_preferences, categories = get_onboarding_status(db, cast(int, current_user.id))
     if has_preferences:
-        logging.info("User preferences checked: preferences exist")
+        logging.info("User preferences checked: onboarding complete")
         return {"has_preferences": True}
-    categories = db.query(Category).all()
-    logging.info("User preferences checked: preferences required")
+    logging.info("User preferences checked: onboarding incomplete")
     return {"has_preferences": False, "categories": [{"id": c.id, "name": c.name} for c in categories]}
 
 
 @router.post("/preferences/save")
-def save_preferences(
-    preferences: List[UserPreferenceCreate], token: str = token_dependency, db: Session = db_dependency
-):
+def save_preferences(preferences: PreferenceSubmission, token: str = token_dependency, db: Session = db_dependency):
     current_user = get_current_user(token, db)
-    category_ids = {pref.category_id for pref in preferences}
-    categories_by_id: dict[int, Category] = {
-        cast(int, category.id): category for category in db.query(Category).filter(Category.id.in_(category_ids)).all()
-    }
-    values_by_name = {
-        categories_by_id[pref.category_id].name: str(pref.score)
-        for pref in preferences
-        if pref.category_id in categories_by_id
-    }
-    if values_by_name:
-        statement = insert(UserPreference).values(
-            [
-                {
-                    "user_id": current_user.id,
-                    "preference_name": name,
-                    "preference_value": value,
-                    "source": "manual",
-                }
-                for name, value in values_by_name.items()
-            ]
-        )
-        statement = statement.on_conflict_do_update(
-            index_elements=[UserPreference.user_id, UserPreference.preference_name],
-            set_={"preference_value": statement.excluded.preference_value, "source": "manual"},
-        )
-        db.execute(statement)
-    db.commit()
+    try:
+        save_user_preferences(db, cast(int, current_user.id), preferences)
+    except PreferenceValidationError as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
     return {"success": True}
 
 

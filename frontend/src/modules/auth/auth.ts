@@ -1,6 +1,5 @@
 import { AuthService } from '../../services/authService.js';
 import NotificationManager from '../../utils/notifications.js';
-import { showPreferencesForm } from '../preferences/preferences.js';
 import LoaderManager from '../../utils/loader.js';
 
 const handleError = (error: unknown) =>
@@ -38,17 +37,16 @@ const handleLogin = async (form: HTMLFormElement) => {
     if (submitButton) submitButton.disabled = true;
 
     try {
-        const { access_token, refresh_token } = await LoaderManager.wrap(AuthService.login(values.loginEmail, values.loginPassword));
-        localStorage.setItem('access_token', access_token);
+        const { refresh_token } = await LoaderManager.wrap(AuthService.login(values.loginEmail, values.loginPassword));
         if (refresh_token) localStorage.setItem('refresh_token', refresh_token);
 
-        const { has_preferences, categories } = await LoaderManager.wrap(AuthService.checkPreferences());
-        if (!has_preferences && categories) {
-            NotificationManager.success('Successful entry! Please fill out the preference form.');
-            await showPreferencesForm(categories);
+        const { has_preferences } = await LoaderManager.wrap(AuthService.checkPreferences());
+        if (!has_preferences) {
+            NotificationManager.success('Successful entry! Please complete your preferences.');
+            window.location.replace('/pages/onboarding/index.html');
         } else {
             NotificationManager.success('Successful entry!');
-            window.location.href = '/pages/profile/index.html';
+            window.location.replace('/pages/profile/index.html');
         }
     } catch (error) {
         handleError(error);

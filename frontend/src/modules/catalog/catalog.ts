@@ -120,7 +120,7 @@ function createStatePanel(type: 'empty' | 'error', retry?: () => void): HTMLElem
 }
 
 async function initializeCatalog() {
-    if (!authGuard()) return;
+    if (!(await authGuard())) return;
 
     const catalogContent = document.querySelector('.catalog-content');
     if (!catalogContent) return;

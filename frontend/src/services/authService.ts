@@ -15,17 +15,17 @@ interface BalanceResponse {
   new_balance: number;
 }
 
-interface Category {
+export interface Category {
   id: number;
   name: string;
 }
 
-interface PreferenceCheck {
+export interface PreferenceCheck {
   has_preferences: boolean;
   categories?: Category[];
 }
 
-interface Preference {
+export interface Preference {
   category_id: number;
   score: number;
 }

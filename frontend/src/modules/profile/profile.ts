@@ -16,7 +16,7 @@ const handleError = (error: unknown, logout = false) => {
 };
 
 export async function initializeProfile() {
-    if (!authGuard()) return;
+    if (!(await authGuard())) return;
     const profileContainer = document.querySelector('.profile-container');
     profileContainer?.setAttribute('aria-busy', 'true');
 
