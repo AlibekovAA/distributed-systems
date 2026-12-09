@@ -100,11 +100,13 @@ async function initializeCatalog() {
         catalogContent.querySelector('.products-grid, .state-panel')?.remove();
 
         if (!products.length) {
-            catalogContent.appendChild(createStatePanel({
-                type: 'empty',
-                title: 'Catalog is empty',
-                description: 'Products will appear here when they become available.'
-            }));
+            catalogContent.appendChild(
+                createStatePanel({
+                    type: 'empty',
+                    title: 'Catalog is empty',
+                    description: 'Products will appear here when they become available.',
+                }),
+            );
             return;
         }
 
@@ -119,21 +121,22 @@ async function initializeCatalog() {
         catalogContent.appendChild(productsGrid);
 
         productsGrid.addEventListener('click', handleAddToCartClick);
-
     } catch {
         NotificationManager.error('Failed to load product catalog');
         catalogContent.querySelector('.products-grid, .state-panel')?.remove();
-        catalogContent.appendChild(createStatePanel({
-            type: 'error',
-            title: "Couldn't load product catalog",
-            description: 'Check your connection and try again.',
-            action: {
-                kind: 'button',
-                label: 'Try Again',
-                className: 'btn retry-btn',
-                onClick: initializeCatalog
-            }
-        }));
+        catalogContent.appendChild(
+            createStatePanel({
+                type: 'error',
+                title: "Couldn't load product catalog",
+                description: 'Check your connection and try again.',
+                action: {
+                    kind: 'button',
+                    label: 'Try Again',
+                    className: 'btn retry-btn',
+                    onClick: initializeCatalog,
+                },
+            }),
+        );
     } finally {
         catalogContainer?.setAttribute('aria-busy', 'false');
     }

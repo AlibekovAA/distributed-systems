@@ -40,7 +40,6 @@ def authenticate_user(db: Session, email: str, password: str) -> User | None:
     user = db.scalar(select(User).where(User.email == email).limit(1))
     if not user or not verify_password(password, cast(str, user.hashed_password)):
         return None
-    logging.info("User authenticated successfully")
     return user
 
 
@@ -52,11 +51,9 @@ def create_user(db: Session, email: str, password: str, name: str = "") -> User:
         db.add(db_user)
         db.commit()
         db.refresh(db_user)
-        logging.info("New user created")
         return db_user
     except IntegrityError:
         db.rollback()
-        logging.info("User creation rejected: email already registered")
         raise
     except Exception:
         db.rollback()

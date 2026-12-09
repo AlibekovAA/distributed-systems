@@ -39,8 +39,6 @@ from app.middleware.metrics import LOGIN_COUNT, get_metrics_snapshot
 
 router = APIRouter()
 
-logging.info("API router initialized")
-
 
 @router.post("/register", response_model=User)
 def register(user: UserCreate, db: Session = db_dependency):
@@ -76,7 +74,6 @@ def login(user: UserLogin, db: Session = db_dependency):
 @router.get("/profile", response_model=User)
 def get_profile(token: str = token_dependency, db: Session = db_dependency):
     current_user = get_current_user(token, db)
-    logging.info("User profile accessed")
     return current_user
 
 
@@ -143,9 +140,7 @@ def check_preferences(token: str = token_dependency, db: Session = db_dependency
     current_user = get_current_user(token, db)
     has_preferences, categories = get_onboarding_status(db, cast(int, current_user.id))
     if has_preferences:
-        logging.info("User preferences checked: onboarding complete")
         return {"has_preferences": True}
-    logging.info("User preferences checked: onboarding incomplete")
     return {"has_preferences": False, "categories": [{"id": c.id, "name": c.name} for c in categories]}
 
 

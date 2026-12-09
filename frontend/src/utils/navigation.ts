@@ -71,15 +71,17 @@ async function renderNavigation(): Promise<void> {
     if (!navigation) return;
 
     const currentPath = window.location.pathname;
-    const items = navigationItems.map(({ label, href, path, icon: iconContent }) => {
-        const isActive = currentPath.includes(path);
-        return `
+    const items = navigationItems
+        .map(({ label, href, path, icon: iconContent }) => {
+            const isActive = currentPath.includes(path);
+            return `
             <a href="${href}" class="menu-item${isActive ? ' active' : ''}"${isActive ? ' aria-current="page"' : ''}>
                 <span class="menu-icon">${icon(iconContent)}</span>
                 <span class="menu-text">${label}</span>
             </a>
         `;
-    }).join('');
+        })
+        .join('');
 
     navigation.innerHTML = `
         <div class="menu-content">
@@ -111,7 +113,7 @@ async function renderNavigation(): Promise<void> {
 
     syncThemeControls();
     navigation.querySelector('.menu-item.active')?.addEventListener('click', (event) => event.preventDefault());
-    void refreshBalance();
+    if (!currentPath.includes('/pages/profile/')) void refreshBalance();
 }
 
 window.addEventListener(BALANCE_UPDATED_EVENT, (event) => {

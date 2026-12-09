@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strings"
 )
@@ -46,7 +47,13 @@ func requestIDFromContext(ctx context.Context) string {
 func writeJSONError(w http.ResponseWriter, message string, status int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(map[string]string{"detail": message})
+	writeJSON(w, map[string]string{"detail": message})
+}
+
+func writeJSON(w http.ResponseWriter, value any) {
+	if err := json.NewEncoder(w).Encode(value); err != nil {
+		log.Printf("Failed to write JSON response: %v", err)
+	}
 }
 
 func decodeJSONBody(w http.ResponseWriter, r *http.Request, destination any) bool {

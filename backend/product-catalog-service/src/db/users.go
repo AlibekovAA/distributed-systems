@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"errors"
 	"main/src/models"
 )
 
@@ -15,8 +16,7 @@ func CreateUser(ctx context.Context, db DB, user models.User) error {
 
 	err = tx.QueryRowxContext(ctx, query, user.Name, user.Email, user.HashedPassword, user.Balance).Scan(&user.ID)
 	if err != nil {
-		tx.Rollback()
-		return err
+		return errors.Join(err, tx.Rollback())
 	}
 
 	return tx.Commit()

@@ -39,7 +39,7 @@ func TestTransactionalOperationsHonorCancelledContext(t *testing.T) {
 		run  func() error
 	}{
 		{name: "create user", run: func() error { return CreateUser(ctx, db, models.User{Email: "x@example.com"}) }},
-		{name: "create product", run: func() error { return CreateProduct(ctx, db, models.Product{Name: "x", Price: 1}) }},
+		{name: "create product", run: func() error { return CreateProduct(ctx, db, &models.Product{Name: "x", Price: 1}) }},
 		{name: "add product", run: func() error { return AddProductToOrder(ctx, db, models.Order{Email: "x@example.com", ProductID: 1}) }},
 		{name: "delete product from order", run: func() error {
 			return DeleteProductFromOrder(ctx, db, models.Order{Email: "x@example.com", ProductID: 1})

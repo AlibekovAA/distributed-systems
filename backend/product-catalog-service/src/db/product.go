@@ -11,7 +11,7 @@ import (
 
 var ErrProductHasHistory = errors.New("product has purchase history")
 
-func CreateProduct(ctx context.Context, db DB, product models.Product) error {
+func CreateProduct(ctx context.Context, db DB, product *models.Product) error {
 	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
@@ -21,15 +21,14 @@ func CreateProduct(ctx context.Context, db DB, product models.Product) error {
 
 	err = tx.QueryRowxContext(ctx, query, product.Name, product.Description, product.Price, product.Quantity).Scan(&product.ID)
 	if err != nil {
-		tx.Rollback()
-		return err
+		return errors.Join(err, tx.Rollback())
 	}
 
 	return tx.Commit()
 }
 
 func GetProducts(ctx context.Context, db DB) ([]models.Product, error) {
-	query := `SELECT id, name, description, price, quantity FROM product ORDER BY id`
+	query := `SELECT id, name, description, price, quantity FROM product WHERE quantity > 0 ORDER BY id`
 
 	var products []models.Product
 	err := db.SelectContext(ctx, &products, query)

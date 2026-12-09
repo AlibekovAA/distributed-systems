@@ -1,6 +1,8 @@
 class LoaderManager {
     private static overlay: HTMLElement | null = null;
     private static showTimeout: number | null = null;
+    private static hideTimeout: number | null = null;
+    private static activeOperations = 0;
 
     private static createLoader(): HTMLElement {
         if (this.overlay) return this.overlay;
@@ -23,6 +25,12 @@ class LoaderManager {
     }
 
     static show(immediate = false): void {
+        this.activeOperations += 1;
+        const wasHiding = this.hideTimeout !== null;
+        if (this.hideTimeout !== null) {
+            clearTimeout(this.hideTimeout);
+            this.hideTimeout = null;
+        }
         const overlay = this.createLoader();
 
         if (this.showTimeout) {
@@ -30,7 +38,7 @@ class LoaderManager {
             this.showTimeout = null;
         }
 
-        if (immediate) {
+        if (immediate || wasHiding) {
             overlay.classList.add('visible');
         } else {
             this.showTimeout = window.setTimeout(() => overlay.classList.add('visible'), 300);
@@ -38,15 +46,21 @@ class LoaderManager {
     }
 
     static hide(): void {
+        if (this.activeOperations === 0) return;
+        this.activeOperations -= 1;
+        if (this.activeOperations > 0) return;
+
         if (this.showTimeout) {
             clearTimeout(this.showTimeout);
             this.showTimeout = null;
         }
 
-        this.overlay?.classList.remove('visible');
-        setTimeout(() => {
-            this.overlay?.remove();
+        const overlay = this.overlay;
+        overlay?.classList.remove('visible');
+        this.hideTimeout = window.setTimeout(() => {
+            overlay?.remove();
             this.overlay = null;
+            this.hideTimeout = null;
         }, 300);
     }
 

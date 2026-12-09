@@ -5,7 +5,6 @@ from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
-from app.logger import logging
 from app.models import Category, History, ProductCategory, UserPreferences
 from app.recommendation_engine import RecommendationEngine
 
@@ -17,8 +16,6 @@ def get_recommendations_for_user(db: Session, user_id: int) -> list[dict]:
 
 def update_user_preferences(db: Session, user_id: int) -> None:
     """Update user preferences based on purchase history."""
-    logging.info("Updating user preferences")
-
     category_rows = cast(
         list[tuple[Any, int]],
         db.execute(
@@ -56,4 +53,3 @@ def update_user_preferences(db: Session, user_id: int) -> None:
     db.execute(statement)
 
     db.flush()
-    logging.info("User preferences updated")

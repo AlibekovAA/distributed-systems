@@ -42,7 +42,7 @@ function renderState(title: string, description: string, retry = false): void {
     main.replaceChildren(panel);
 }
 
-function createRatingOption(categoryId: number, score: typeof SCORES[number]): HTMLLabelElement {
+function createRatingOption(categoryId: number, score: (typeof SCORES)[number]): HTMLLabelElement {
     const label = document.createElement('label');
     label.className = 'rating-option';
     const input = document.createElement('input');
@@ -96,7 +96,17 @@ function initializeForm(categories: Category[]): void {
     const progressFill = document.getElementById('progressFill');
     const completionHint = document.getElementById('completionHint');
     const submitButton = document.getElementById('savePreferences') as HTMLButtonElement | null;
-    if (!form || !list || !ratingLegend || !progressText || !progressBar || !progressFill || !completionHint || !submitButton) return;
+    if (
+        !form ||
+        !list ||
+        !ratingLegend ||
+        !progressText ||
+        !progressBar ||
+        !progressFill ||
+        !completionHint ||
+        !submitButton
+    )
+        return;
 
     ratingLegend.replaceChildren(...createRatingLegend());
     list.replaceChildren(...categories.map(createCategory));
@@ -111,9 +121,10 @@ function initializeForm(categories: Category[]): void {
         progressBar.setAttribute('aria-valuenow', String(percent));
         progressBar.setAttribute('aria-valuetext', `${completed} of ${categories.length} categories rated`);
         progressFill.style.width = `${percent}%`;
-        completionHint.textContent = remaining === 0
-            ? 'All set. You can save your preferences.'
-            : `Rate ${remaining} more ${remaining === 1 ? 'category' : 'categories'} to continue.`;
+        completionHint.textContent =
+            remaining === 0
+                ? 'All set. You can save your preferences.'
+                : `Rate ${remaining} more ${remaining === 1 ? 'category' : 'categories'} to continue.`;
         submitButton.disabled = remaining !== 0 || isSaving;
         return completed;
     };

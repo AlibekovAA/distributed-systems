@@ -2,7 +2,6 @@ package application
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	database "main/src/db"
 	"main/src/models"
@@ -49,7 +48,7 @@ func (app *Application) addToOrder(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]string{"message": "Product added to cart"})
+	writeJSON(w, map[string]string{"message": "Product added to cart"})
 }
 
 // @Summary Get the user's current order
@@ -86,7 +85,7 @@ func (app *Application) getOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(products)
+	writeJSON(w, products)
 }
 
 // @Summary Delete an item from the shopping cart
@@ -128,7 +127,7 @@ func (app *Application) removeFromOrder(w http.ResponseWriter, r *http.Request) 
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(updatedOrder)
+	writeJSON(w, updatedOrder)
 }
 
 // @Summary Pay for the order
@@ -154,7 +153,7 @@ func (app *Application) payForOrder(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, database.ErrInsufficientFunds):
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusPaymentRequired)
-			json.NewEncoder(w).Encode(map[string]string{
+			writeJSON(w, map[string]string{
 				"error":           "insufficient_funds",
 				"message":         "Insufficient balance to complete the purchase",
 				"required_amount": strconv.FormatInt(result.RequiredAmount, 10),
@@ -172,7 +171,7 @@ func (app *Application) payForOrder(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{"message": "Order paid successfully"})
+	writeJSON(w, map[string]string{"message": "Order paid successfully"})
 }
 
 // @Summary Clear shopping cart
@@ -199,5 +198,5 @@ func (app *Application) clearCart(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(map[string]string{"message": "Cart cleared successfully"})
+	writeJSON(w, map[string]string{"message": "Cart cleared successfully"})
 }

@@ -61,11 +61,12 @@ func (r *RabbitMQ) sendRequest(userID string, requestID string) (string, string,
 	if correlationID == "" {
 		correlationID = userID + "_" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	}
-	log.Printf("Sending recommendation request: request_id=%s", correlationID)
 	requestBody, err := json.Marshal(map[string]string{"user_id": userID})
 	if err != nil {
 		rabbitmqErrorsTotal.WithLabelValues(requestQueue).Inc()
-		r.channel.QueueDelete(tempQueue.Name, false, false, false)
+		if _, cleanupErr := r.channel.QueueDelete(tempQueue.Name, false, false, false); cleanupErr != nil {
+			log.Printf("Failed to delete recommendation reply queue: %v", cleanupErr)
+		}
 		return "", "", err
 	}
 
@@ -85,7 +86,9 @@ func (r *RabbitMQ) sendRequest(userID string, requestID string) (string, string,
 	if err != nil {
 		rabbitmqErrorsTotal.WithLabelValues(requestQueue).Inc()
 		log.Printf("Failed to send request: %v", err)
-		r.channel.QueueDelete(tempQueue.Name, false, false, false)
+		if _, cleanupErr := r.channel.QueueDelete(tempQueue.Name, false, false, false); cleanupErr != nil {
+			log.Printf("Failed to delete recommendation reply queue: %v", cleanupErr)
+		}
 		return "", "", err
 	}
 
@@ -93,7 +96,6 @@ func (r *RabbitMQ) sendRequest(userID string, requestID string) (string, string,
 }
 
 func (r *RabbitMQ) receiveResponse(ctx context.Context, userID string, correlationID string, queueName string) (models.RecommendationResponse, error) {
-	log.Printf("Waiting for recommendation response: request_id=%s", correlationID)
 	defer func() {
 		if _, err := r.channel.QueueDelete(queueName, false, false, false); err != nil {
 			log.Printf("Failed to delete recommendation reply queue: %v", err)
@@ -116,7 +118,11 @@ func (r *RabbitMQ) receiveResponse(ctx context.Context, userID string, correlati
 		log.Printf("Error connecting to response queue: %v", err)
 		return models.RecommendationResponse{}, err
 	}
-	defer r.channel.Cancel(consumerTag, false)
+	defer func() {
+		if err := r.channel.Cancel(consumerTag, false); err != nil {
+			log.Printf("Failed to cancel recommendation consumer: %v", err)
+		}
+	}()
 
 	timeoutTimer := time.NewTimer(timeout)
 	defer timeoutTimer.Stop()

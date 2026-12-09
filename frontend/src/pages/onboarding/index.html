@@ -1,69 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Your Preferences | LUMINA</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="/styles/common/base.css">
-    <link rel="stylesheet" href="/styles/common/notifications.css">
-    <link rel="stylesheet" href="/styles/common/loader.css">
-    <link rel="stylesheet" href="/modules/preferences/preferences.css">
-</head>
-<body class="onboarding-page route-pending">
-    <header class="onboarding-topbar">
-        <a class="onboarding-brand" href="/pages/onboarding/index.html" aria-label="LUMINA preferences" aria-current="page">
-            <span class="onboarding-brand-mark" aria-hidden="true">L</span>
-            <span class="onboarding-brand-name">LUMINA</span>
-        </a>
-        <div class="onboarding-actions">
-            <button class="onboarding-action" type="button" data-theme-toggle aria-label="Change theme">
-                <svg class="sun-path" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42"/><circle cx="12" cy="12" r="3.5"/></svg>
-                <svg class="moon-path" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20 15.1A8 8 0 0 1 8.9 4a8 8 0 1 0 11.1 11.1Z"/></svg>
-            </button>
-            <button id="logoutBtn" class="onboarding-action" type="button">Sign out</button>
-        </div>
-    </header>
-
-    <main id="onboardingMain" class="onboarding-main">
-        <section class="onboarding-hero" aria-labelledby="onboardingTitle">
-            <div class="onboarding-copy">
-                <h1 id="onboardingTitle">Tell us what catches your eye</h1>
-                <p class="onboarding-description">
-                    Rate each category to shape a more relevant catalog.
-                </p>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Your Preferences | LUMINA</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="stylesheet" href="/styles/common/base.css" />
+        <link rel="stylesheet" href="/styles/common/notifications.css" />
+        <link rel="stylesheet" href="/styles/common/loader.css" />
+        <link rel="stylesheet" href="/modules/preferences/preferences.css" />
+    </head>
+    <body class="onboarding-page route-pending">
+        <header class="onboarding-topbar">
+            <a
+                class="onboarding-brand"
+                href="/pages/onboarding/index.html"
+                aria-label="LUMINA preferences"
+                aria-current="page"
+            >
+                <span class="onboarding-brand-mark" aria-hidden="true">L</span>
+                <span class="onboarding-brand-name">LUMINA</span>
+            </a>
+            <div class="onboarding-actions">
+                <button class="onboarding-action" type="button" data-theme-toggle aria-label="Change theme">
+                    <svg
+                        class="sun-path"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42"
+                        />
+                        <circle cx="12" cy="12" r="3.5" />
+                    </svg>
+                    <svg
+                        class="moon-path"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.75"
+                        aria-hidden="true"
+                    >
+                        <path d="M20 15.1A8 8 0 0 1 8.9 4a8 8 0 1 0 11.1 11.1Z" />
+                    </svg>
+                </button>
+                <button id="logoutBtn" class="onboarding-action" type="button">Sign out</button>
             </div>
-            <aside class="progress-summary" aria-label="Preference progress">
-                <div class="progress-heading">
-                    <span>Your progress</span>
-                    <strong id="progressText" class="progress-text" aria-live="polite">Loading categories…</strong>
-                </div>
-                <div id="progressBar" class="progress-track" role="progressbar" aria-label="Categories rated" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                    <div id="progressFill" class="progress-fill"></div>
-                </div>
-            </aside>
-        </section>
+        </header>
 
-        <form id="preferencesForm" class="preferences-form" novalidate hidden>
-            <section class="rating-guide" aria-labelledby="ratingGuideTitle">
-                <div class="rating-guide-copy">
-                    <h2 id="ratingGuideTitle">Interest scale</h2>
-                    <p>Choose one score for each category.</p>
+        <main id="onboardingMain" class="onboarding-main">
+            <section class="onboarding-hero" aria-labelledby="onboardingTitle">
+                <div class="onboarding-copy">
+                    <h1 id="onboardingTitle">Tell us what catches your eye</h1>
+                    <p class="onboarding-description">Rate each category to shape a more relevant catalog.</p>
                 </div>
-                <div id="ratingLegend" class="rating-legend" aria-label="Interest scale values"></div>
+                <aside class="progress-summary" aria-label="Preference progress">
+                    <div class="progress-heading">
+                        <span>Your progress</span>
+                        <strong id="progressText" class="progress-text" aria-live="polite">Loading categories…</strong>
+                    </div>
+                    <div
+                        id="progressBar"
+                        class="progress-track"
+                        role="progressbar"
+                        aria-label="Categories rated"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow="0"
+                    >
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                </aside>
             </section>
-            <div id="preferencesList" class="preferences-list"></div>
-            <section class="completion-panel" aria-labelledby="completionTitle">
-                <div class="completion-copy">
-                    <h2 id="completionTitle">Rate every category to continue</h2>
-                    <p id="completionHint" class="completion-hint" aria-live="polite"></p>
-                </div>
-                <button id="savePreferences" class="btn save-preferences" type="submit" disabled>Save and continue</button>
-            </section>
-        </form>
-    </main>
 
-    <script type="module" src="/utils/theme.js"></script>
-    <script type="module" src="/modules/preferences/preferences.js"></script>
-</body>
+            <form id="preferencesForm" class="preferences-form" novalidate hidden>
+                <section class="rating-guide" aria-labelledby="ratingGuideTitle">
+                    <div class="rating-guide-copy">
+                        <h2 id="ratingGuideTitle">Interest scale</h2>
+                        <p>Choose one score for each category.</p>
+                    </div>
+                    <div id="ratingLegend" class="rating-legend" aria-label="Interest scale values"></div>
+                </section>
+                <div id="preferencesList" class="preferences-list"></div>
+                <section class="completion-panel" aria-labelledby="completionTitle">
+                    <div class="completion-copy">
+                        <h2 id="completionTitle">Rate every category to continue</h2>
+                        <p id="completionHint" class="completion-hint" aria-live="polite"></p>
+                    </div>
+                    <button id="savePreferences" class="btn save-preferences" type="submit" disabled>
+                        Save and continue
+                    </button>
+                </section>
+            </form>
+        </main>
+
+        <script type="module" src="/utils/theme.js"></script>
+        <script type="module" src="/modules/preferences/preferences.js"></script>
+    </body>
 </html>

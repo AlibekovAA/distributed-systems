@@ -68,11 +68,17 @@
     background: transparent;
     cursor: pointer;
     font-size: 1.4rem;
-    transition: background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        transform var(--duration-fast) var(--ease-standard);
 }
 
-.remove-from-cart-btn:hover { background: var(--color-danger-soft); }
-.remove-from-cart-btn:active { transform: scale(0.94); }
+.remove-from-cart-btn:hover {
+    background: var(--color-danger-soft);
+}
+.remove-from-cart-btn:active {
+    transform: scale(0.94);
+}
 
 .cart-summary {
     position: sticky;
@@ -107,24 +113,48 @@
     background: var(--color-primary);
     cursor: pointer;
     font-weight: 650;
-    transition: background-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+    transition:
+        background-color var(--duration-fast) var(--ease-standard),
+        transform var(--duration-fast) var(--ease-standard);
 }
 
-.pay-for-order-btn:hover { background: var(--color-primary-hover); }
-.pay-for-order-btn:active { transform: scale(0.985); }
+.pay-for-order-btn:hover {
+    background: var(--color-primary-hover);
+}
+.pay-for-order-btn:active {
+    transform: scale(0.985);
+}
 
 @media (min-width: 768px) {
-    .cart-container { padding-bottom: 40px; padding-left: 112px; }
-    .cart-summary { bottom: 24px; }
+    .cart-container {
+        padding-bottom: 40px;
+        padding-left: 112px;
+    }
+    .cart-summary {
+        bottom: 24px;
+    }
 }
 
 @media (min-width: 1120px) {
-    .cart-container { padding-left: 266px; }
+    .cart-container {
+        padding-left: 266px;
+    }
 }
 
 @media (max-width: 640px) {
-    .cart-item { align-items: flex-start; padding: var(--space-4); }
-    .cart-item-info { grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-4); }
-    .cart-item-name { grid-column: 1 / -1; }
-    .cart-summary { grid-template-columns: 1fr; gap: var(--space-4); }
+    .cart-item {
+        align-items: flex-start;
+        padding: var(--space-4);
+    }
+    .cart-item-info {
+        grid-template-columns: 1fr auto;
+        gap: var(--space-2) var(--space-4);
+    }
+    .cart-item-name {
+        grid-column: 1 / -1;
+    }
+    .cart-summary {
+        grid-template-columns: 1fr;
+        gap: var(--space-4);
+    }
 }

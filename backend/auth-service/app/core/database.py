@@ -10,6 +10,7 @@ database_url = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1
 
 engine = create_engine(
     database_url,
+    hide_parameters=True,
     pool_pre_ping=True,
     pool_recycle=3600,
     pool_size=5,
@@ -29,9 +30,13 @@ def get_db():
     except HTTPException:
         db.rollback()
         raise
-    except Exception:
+    except Exception as error:
         db.rollback()
-        logging.exception("Database session error")
+        logging.error(
+            "Database session error: %s sqlstate=%s",
+            type(error).__name__,
+            getattr(getattr(error, "orig", None), "pgcode", None),
+        )
         raise
     finally:
         db.close()

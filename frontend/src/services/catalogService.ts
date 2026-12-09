@@ -18,7 +18,10 @@ interface ApiErrorPayload {
 }
 
 export class CatalogApiError extends Error {
-    constructor(message: string, readonly payload: ApiErrorPayload) {
+    constructor(
+        message: string,
+        readonly payload: ApiErrorPayload,
+    ) {
         super(message);
         this.name = 'CatalogApiError';
     }
@@ -32,7 +35,7 @@ export class CatalogService {
     private static async handleResponse<T>(response: Response): Promise<T> {
         const data: unknown = await response.json().catch(() => null);
         if (!response.ok) {
-            const payload = data && typeof data === 'object' ? data as ApiErrorPayload : {};
+            const payload = data && typeof data === 'object' ? (data as ApiErrorPayload) : {};
             throw new CatalogApiError(payload.detail || 'Request failed', payload);
         }
         return data as T;

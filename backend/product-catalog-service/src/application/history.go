@@ -2,7 +2,6 @@ package application
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	database "main/src/db"
 	"net/http"
@@ -46,5 +45,5 @@ func (app *Application) getHistoryOrders(w http.ResponseWriter, r *http.Request)
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(history)
+	writeJSON(w, history)
 }

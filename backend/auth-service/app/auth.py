@@ -35,5 +35,4 @@ def get_current_user(token: str = token_dependency, db: Session = db_dependency)
         logging.warning("Token validation failed: user not found")
         raise credentials_exception
 
-    logging.info("User validated")
     return user

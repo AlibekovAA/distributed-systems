@@ -41,13 +41,6 @@
     letter-spacing: -0.025em;
 }
 
-.auth-brand .brand-mark {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--radius-sm);
-    font-size: var(--font-sm);
-}
-
 .auth-intro h1 {
     max-width: 12ch;
     font-size: clamp(2.5rem, 5vw, 4.5rem);
@@ -97,7 +90,9 @@
     color: var(--color-text-muted);
     background: var(--color-surface-muted);
     cursor: pointer;
-    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard);
 }
 
 .auth-theme-toggle:hover {
@@ -113,11 +108,11 @@
 }
 
 .auth-theme-toggle .moon-path,
-:root[data-theme="dark"] .auth-theme-toggle .sun-path {
+:root[data-theme='dark'] .auth-theme-toggle .sun-path {
     display: none;
 }
 
-:root[data-theme="dark"] .auth-theme-toggle .moon-path {
+:root[data-theme='dark'] .auth-theme-toggle .moon-path {
     display: block;
 }
 
@@ -142,7 +137,9 @@
     cursor: pointer;
     font-size: var(--font-sm);
     font-weight: 600;
-    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard);
 }
 
 .tab-btn:hover {
@@ -156,83 +153,47 @@
 }
 
 .auth-form-stage {
-    display: grid;
+    position: relative;
     min-width: 0;
+    overflow: visible;
 }
 
 .auth-form {
-    grid-area: 1 / 1;
     display: flex;
     width: 100%;
     flex-direction: column;
     gap: var(--space-5);
     opacity: 1;
     visibility: visible;
-    transition: opacity var(--duration-fast) var(--ease-standard);
+    transform: translateY(0);
+    transform-origin: top center;
 }
 
 .auth-form.hidden {
+    position: absolute;
+    top: 0;
+    left: 0;
     pointer-events: none;
     opacity: 0;
     visibility: hidden;
+    transform: translateY(8px);
+}
+
+.auth-form-stage.is-transitioning {
+    will-change: height;
+}
+
+.auth-form-stage.is-transitioning .auth-form {
+    position: absolute;
+    top: 0;
+    left: 0;
+    will-change: opacity, transform;
 }
 
 .form-fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
-}
-
-.floating-field {
-    position: relative;
-}
-
-.floating-field .input {
-    min-height: var(--control-height-comfortable);
-    padding: 17px 14px 5px;
-    border-color: var(--color-border-strong);
-    background: var(--color-surface-elevated);
-    line-height: 1.2;
-}
-
-.floating-field label {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    left: 14px;
-    overflow: hidden;
-    color: var(--color-text-muted);
-    font-size: var(--font-sm);
-    line-height: 1;
-    pointer-events: none;
-    text-overflow: ellipsis;
-    transform: translateY(-50%);
-    transform-origin: left center;
-    transition: color var(--duration-fast) var(--ease-standard), font-size var(--duration-fast) var(--ease-standard), top var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
-    white-space: nowrap;
-}
-
-.floating-field .input:focus + label,
-.floating-field .input:not(:placeholder-shown) + label,
-.floating-field .input:autofill + label,
-.floating-field .input:-webkit-autofill + label {
-    top: 8px;
-    color: var(--color-primary);
-    font-size: 0.7rem;
-    transform: translateY(0);
-}
-
-.floating-field .input:-webkit-autofill {
-    -webkit-text-fill-color: var(--color-text);
-    box-shadow: 0 0 0 1000px var(--color-surface-elevated) inset;
-}
-
-.floating-field .input.invalid {
-    border-color: var(--color-danger);
-}
-
-.floating-field .input.invalid + label {
-    color: var(--color-danger);
 }
 
 .auth-form .btn {
@@ -300,8 +261,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .auth-form,
-    .floating-field label {
+    .auth-form {
         transition: none;
     }
 }

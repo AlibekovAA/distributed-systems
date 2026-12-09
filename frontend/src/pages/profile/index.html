@@ -1,90 +1,98 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profile | LUMINA</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Profile | LUMINA</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <link rel="stylesheet" href="/styles/common/base.css">
-    <link rel="stylesheet" href="/styles/common/notifications.css">
-    <link rel="stylesheet" href="/styles/common/loader.css">
-    <link rel="stylesheet" href="/styles/common/layout.css">
-    <link rel="stylesheet" href="/modules/profile/profile.css">
-</head>
-<body class="route-pending">
-    <nav class="side-menu" aria-label="Primary navigation"></nav>
+        <link rel="stylesheet" href="/styles/common/base.css" />
+        <link rel="stylesheet" href="/styles/common/notifications.css" />
+        <link rel="stylesheet" href="/styles/common/loader.css" />
+        <link rel="stylesheet" href="/styles/common/layout.css" />
+        <link rel="stylesheet" href="/modules/profile/profile.css" />
+    </head>
+    <body class="route-pending">
+        <nav class="side-menu" aria-label="Primary navigation"></nav>
 
-    <main class="profile-container" aria-busy="false">
-        <div class="profile-content">
-            <header class="page-header">
-                <div class="page-header-copy">
-                    <h1>Your Profile</h1>
-                    <p class="page-description">Manage your account details and keep your sign-in secure.</p>
+        <main class="profile-container" aria-busy="false">
+            <div class="profile-content">
+                <header class="page-header">
+                    <div class="page-header-copy">
+                        <h1>Your Profile</h1>
+                        <p class="page-description">Manage your account details and keep your sign-in secure.</p>
+                    </div>
+                </header>
+                <div class="profile-grid">
+                    <section class="profile-panel account-section" aria-labelledby="accountTitle">
+                        <h2 id="accountTitle">Account details</h2>
+                        <div class="profile-info">
+                            <div class="info-group balance-info-group">
+                                <span class="info-label">Balance</span>
+                                <span id="userBalance"></span>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">Name</span>
+                                <span id="userName"></span>
+                            </div>
+                            <div class="info-group">
+                                <span class="info-label">Email</span>
+                                <span id="userEmail"></span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="profile-panel change-password-section" aria-labelledby="passwordTitle">
+                        <h2 id="passwordTitle">Change password</h2>
+                        <form id="changePasswordForm" class="password-form" novalidate>
+                            <input
+                                type="text"
+                                name="username"
+                                autocomplete="username"
+                                hidden
+                                aria-hidden="true"
+                                tabindex="-1"
+                            />
+                            <div class="form-group floating-field">
+                                <input
+                                    type="password"
+                                    id="oldPassword"
+                                    class="input"
+                                    placeholder=" "
+                                    autocomplete="current-password"
+                                    required
+                                />
+                                <label for="oldPassword">Current password</label>
+                            </div>
+                            <div class="form-group floating-field">
+                                <input
+                                    type="password"
+                                    id="newPassword"
+                                    class="input"
+                                    placeholder=" "
+                                    autocomplete="new-password"
+                                    required
+                                />
+                                <label for="newPassword">New password</label>
+                            </div>
+                            <div class="form-group floating-field">
+                                <input
+                                    type="password"
+                                    id="confirmNewPassword"
+                                    class="input"
+                                    placeholder=" "
+                                    autocomplete="new-password"
+                                    required
+                                />
+                                <label for="confirmNewPassword">Confirm new password</label>
+                            </div>
+                            <button type="submit" class="btn change-password-btn">Change Password</button>
+                        </form>
+                    </section>
                 </div>
-            </header>
-            <div class="profile-grid">
-                <section class="profile-panel account-section" aria-labelledby="accountTitle">
-                    <h2 id="accountTitle">Account details</h2>
-                    <div class="profile-info">
-                        <div class="info-group">
-                            <span class="info-label">Name</span>
-                            <span id="userName"></span>
-                        </div>
-                        <div class="info-group">
-                            <span class="info-label">Email</span>
-                            <span id="userEmail"></span>
-                        </div>
-                        <div class="info-group balance-info-group">
-                            <span class="info-label">Balance</span>
-                            <span id="userBalance"></span>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="profile-panel change-password-section" aria-labelledby="passwordTitle">
-                <h2 id="passwordTitle">Change password</h2>
-                <form id="changePasswordForm" class="password-form" novalidate>
-                    <input type="text"
-                           name="username"
-                           autocomplete="username"
-                           hidden
-                           aria-hidden="true"
-                           tabindex="-1">
-                    <div class="form-group">
-                        <label for="oldPassword">Current password</label>
-                        <input type="password"
-                               id="oldPassword"
-                               class="input"
-                               placeholder="Current Password"
-                               autocomplete="current-password"
-                               required>
-                    </div>
-                    <div class="form-group">
-                        <label for="newPassword">New password</label>
-                        <input type="password"
-                               id="newPassword"
-                               class="input"
-                               placeholder="New Password"
-                               autocomplete="new-password"
-                               required>
-                    </div>
-                    <div class="form-group">
-                        <label for="confirmNewPassword">Confirm new password</label>
-                        <input type="password"
-                               id="confirmNewPassword"
-                               class="input"
-                               placeholder="Confirm New Password"
-                               autocomplete="new-password"
-                               required>
-                    </div>
-                    <button type="submit" class="btn change-password-btn">Change Password</button>
-                </form>
-                </section>
             </div>
-        </div>
-    </main>
-    <script type="module" src="/utils/navigation.js"></script>
-    <script type="module" src="/modules/profile/profile.js" crossorigin="anonymous"></script>
-</body>
+        </main>
+        <script type="module" src="/utils/navigation.js"></script>
+        <script type="module" src="/modules/profile/profile.js" crossorigin="anonymous"></script>
+    </body>
 </html>

@@ -35,7 +35,7 @@ function createGroupedItems(order: Order): DocumentFragment {
                 description: item.description,
                 price: item.price,
                 quantity: 0,
-                total: 0
+                total: 0,
             };
         }
         acc[key].quantity += 1;
@@ -112,17 +112,20 @@ async function initializeHistory() {
         const orders = await LoaderManager.wrap(CatalogService.getOrderHistory(), true);
 
         if (!orders || orders.length === 0) {
-            renderHistoryContent(historyContent, createStatePanel({
-                type: 'empty',
-                title: 'History is empty',
-                description: 'You have not made any purchases yet',
-                action: {
-                    kind: 'link',
-                    label: 'Go to Catalog',
-                    className: 'btn go-to-catalog-btn',
-                    href: '/pages/catalog/index.html'
-                }
-            }));
+            renderHistoryContent(
+                historyContent,
+                createStatePanel({
+                    type: 'empty',
+                    title: 'History is empty',
+                    description: 'You have not made any purchases yet',
+                    action: {
+                        kind: 'link',
+                        label: 'Go to Catalog',
+                        className: 'btn go-to-catalog-btn',
+                        href: '/pages/catalog/index.html',
+                    },
+                }),
+            );
             return;
         }
 
@@ -133,20 +136,22 @@ async function initializeHistory() {
             .forEach((order) => ordersContainer.appendChild(createOrderElement(order)));
 
         renderHistoryContent(historyContent, ordersContainer);
-
     } catch {
         NotificationManager.error("Couldn't load purchase history");
-        renderHistoryContent(historyContent, createStatePanel({
-            type: 'error',
-            title: "Couldn't load purchase history",
-            description: 'Check your connection and try again.',
-            action: {
-                kind: 'button',
-                label: 'Try Again',
-                className: 'btn retry-btn',
-                onClick: initializeHistory
-            }
-        }));
+        renderHistoryContent(
+            historyContent,
+            createStatePanel({
+                type: 'error',
+                title: "Couldn't load purchase history",
+                description: 'Check your connection and try again.',
+                action: {
+                    kind: 'button',
+                    label: 'Try Again',
+                    className: 'btn retry-btn',
+                    onClick: initializeHistory,
+                },
+            }),
+        );
     } finally {
         historyContainer?.setAttribute('aria-busy', 'false');
     }

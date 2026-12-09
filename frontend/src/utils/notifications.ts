@@ -12,17 +12,27 @@ interface QueuedNotification {
     duration?: number;
 }
 
+interface ActiveNotification {
+    notification: HTMLDivElement;
+    messageElement: HTMLSpanElement;
+    count: number;
+    resetTimer: (duration: number) => void;
+    dismiss: (immediate?: boolean) => void;
+}
+
+const MAX_VISIBLE_NOTIFICATIONS = 3;
+
 const ICONS: Record<NotificationType, string> = {
     success: '✓',
     error: '✕',
     warning: '⚠',
-    info: 'ℹ'
+    info: 'ℹ',
 };
 
 class NotificationManager {
     private static readonly STORAGE_KEY = 'lumina_notification';
     private static container: HTMLDivElement | null = null;
-    private static readonly activeNotifications = new Set<string>();
+    private static readonly activeNotifications = new Map<string, ActiveNotification>();
 
     private static createContainer(): HTMLDivElement {
         const container = document.createElement('div');
@@ -37,14 +47,26 @@ class NotificationManager {
 
     static show({ message, type, duration = 3000 }: NotificationOptions): void {
         const key = `${type}:${message}`;
-        if (this.activeNotifications.has(key)) return;
-
-        this.activeNotifications.add(key);
+        const existing = this.activeNotifications.get(key);
         const container = this.getContainer();
+        if (existing) {
+            existing.count += 1;
+            existing.messageElement.textContent = `${message} ×${existing.count}`;
+            existing.resetTimer(duration);
+            container.appendChild(existing.notification);
+            this.activeNotifications.delete(key);
+            this.activeNotifications.set(key, existing);
+            return;
+        }
+
+        if (this.activeNotifications.size >= MAX_VISIBLE_NOTIFICATIONS) {
+            this.activeNotifications.values().next().value?.dismiss(true);
+        }
         const notification = document.createElement('div');
         notification.className = `notification notification-${type}`;
         notification.setAttribute('role', type === 'error' ? 'alert' : 'status');
         notification.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
+        notification.setAttribute('aria-atomic', 'true');
 
         const content = document.createElement('div');
         content.className = 'notification-content';
@@ -64,19 +86,29 @@ class NotificationManager {
         notification.append(content, closeButton);
 
         let removalTimer: number | null = null;
-        const remove = (): void => {
-            if (removalTimer !== null) window.clearTimeout(removalTimer);
-            notification.classList.remove('show');
-            window.setTimeout(() => {
+        const remove = (immediate = false): void => {
+            if (removalTimer !== null) {
+                window.clearTimeout(removalTimer);
+                removalTimer = null;
+            }
+            this.activeNotifications.delete(key);
+            if (immediate) {
                 notification.remove();
-                this.activeNotifications.delete(key);
-            }, 300);
+                return;
+            }
+            notification.classList.remove('show');
+            window.setTimeout(() => notification.remove(), 300);
         };
-        closeButton.addEventListener('click', remove, { once: true });
+        const resetTimer = (time: number): void => {
+            if (removalTimer !== null) window.clearTimeout(removalTimer);
+            removalTimer = window.setTimeout(remove, time);
+        };
+        closeButton.addEventListener('click', () => remove(), { once: true });
 
         container.appendChild(notification);
+        this.activeNotifications.set(key, { notification, messageElement, count: 1, resetTimer, dismiss: remove });
         requestAnimationFrame(() => notification.classList.add('show'));
-        removalTimer = window.setTimeout(remove, duration);
+        resetTimer(duration);
     }
 
     static queueForNextPage(message: string, type: NotificationType, duration?: number): void {

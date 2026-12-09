@@ -14,7 +14,21 @@ class MoscowTimeFormatter(logging.Formatter):
         return dt.strftime(datefmt or "%Y-%m-%d %H:%M:%S")
 
 
-formatter = MoscowTimeFormatter(fmt="%(asctime)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+class SuccessfulHealthcheckFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        return not (
+            isinstance(args, tuple)
+            and len(args) == 5
+            and args[1] == "GET"
+            and isinstance(args[2], str)
+            and args[2].split("?", 1)[0] == "/auth/health"
+            and isinstance(args[4], int)
+            and 200 <= args[4] < 300
+        )
+
+
+formatter = MoscowTimeFormatter(fmt="%(asctime)s %(levelname)s %(name)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 
 handler = logging.StreamHandler()
 handler.setFormatter(formatter)
@@ -23,4 +37,4 @@ logging.root.handlers = []
 logging.root.addHandler(handler)
 logging.root.setLevel(log_level)
 
-logging.info(f"Logger initialized with level: {LOG_LEVEL}")
+logging.getLogger("uvicorn.access").addFilter(SuccessfulHealthcheckFilter())

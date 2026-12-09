@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log"
 	"main/src/models"
 	"math"
 	"sort"
@@ -25,12 +26,18 @@ type CheckoutResult struct {
 	CurrentBalance int64
 }
 
+func rollbackTransaction(tx *sqlx.Tx) {
+	if err := tx.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
+		log.Printf("Failed to roll back transaction: %v", err)
+	}
+}
+
 func AddProductToOrder(ctx context.Context, db DB, order models.Order) error {
 	tx, err := db.BeginTxx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer rollbackTransaction(tx)
 	if err = lockUserCart(ctx, tx, order.Email); err != nil {
 		return err
 	}
@@ -84,7 +91,7 @@ func DeleteProductFromOrder(ctx context.Context, db DB, order models.Order) erro
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer rollbackTransaction(tx)
 	if err = lockUserCart(ctx, tx, order.Email); err != nil {
 		return err
 	}
@@ -112,7 +119,7 @@ func ClearUserCart(ctx context.Context, db DB, email string) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer rollbackTransaction(tx)
 	if err = lockUserCart(ctx, tx, email); err != nil {
 		return err
 	}
@@ -142,7 +149,7 @@ func Checkout(ctx context.Context, db DB, email string) (CheckoutResult, error) 
 	if err != nil {
 		return CheckoutResult{}, err
 	}
-	defer tx.Rollback()
+	defer rollbackTransaction(tx)
 	if err = lockUserCart(ctx, tx, email); err != nil {
 		return CheckoutResult{}, err
 	}
@@ -164,14 +171,12 @@ func Checkout(ctx context.Context, db DB, email string) (CheckoutResult, error) 
 	for rows.Next() {
 		var productID int64
 		if err = rows.Scan(&productID); err != nil {
-			rows.Close()
-			return CheckoutResult{}, err
+			return CheckoutResult{}, errors.Join(err, rows.Close())
 		}
 		productCounts[productID]++
 	}
 	if err = rows.Err(); err != nil {
-		rows.Close()
-		return CheckoutResult{}, err
+		return CheckoutResult{}, errors.Join(err, rows.Close())
 	}
 	if err = rows.Close(); err != nil {
 		return CheckoutResult{}, err

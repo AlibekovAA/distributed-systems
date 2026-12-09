@@ -94,17 +94,10 @@ async function initializeChangePassword() {
     });
 }
 
-function initializeNavigation() {
-    document.querySelector('.menu-item.active')?.addEventListener('click', (e) => {
-        if (window.location.pathname.includes('/pages/profile/')) e.preventDefault();
-    });
-}
-
 const init = () => {
     initializeProfile();
     initLogout();
     initializeChangePassword();
-    initializeNavigation();
 };
 
 document.addEventListener('DOMContentLoaded', init);

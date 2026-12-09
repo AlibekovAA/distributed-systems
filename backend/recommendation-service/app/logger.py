@@ -14,7 +14,7 @@ class MoscowTimeFormatter(logging.Formatter):
         return dt.strftime(datefmt or "%Y-%m-%d %H:%M:%S")
 
 
-formatter = MoscowTimeFormatter(fmt="%(asctime)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
+formatter = MoscowTimeFormatter(fmt="%(asctime)s %(levelname)s %(name)s - %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 
 handler = logging.StreamHandler()
 handler.setFormatter(formatter)
@@ -22,8 +22,6 @@ handler.setFormatter(formatter)
 logging.root.handlers = []
 logging.root.addHandler(handler)
 logging.root.setLevel(log_level)
-
-logging.info(f"Logger initialized with level: {LOG_LEVEL}")
 
 pika_logger = logging.getLogger("pika")
 pika_logger.setLevel(logging.WARNING)

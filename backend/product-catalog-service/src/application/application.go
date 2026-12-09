@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"main/src/config"
@@ -118,8 +119,7 @@ func (app *Application) Configure(ctx context.Context, cfg *config.Config) error
 		return fmt.Errorf("open database: %w", err)
 	}
 	if err := db.PingContext(ctx); err != nil {
-		db.Close()
-		return fmt.Errorf("ping database: %w", err)
+		return errors.Join(fmt.Errorf("ping database: %w", err), db.Close())
 	}
 
 	app.DB = db
@@ -129,8 +129,7 @@ func (app *Application) Configure(ctx context.Context, cfg *config.Config) error
 
 	conn, err := amqp.Dial(cfg.RabbitMQURL)
 	if err != nil {
-		db.Close()
-		return fmt.Errorf("connect to RabbitMQ: %w", err)
+		return errors.Join(fmt.Errorf("connect to RabbitMQ: %w", err), db.Close())
 	}
 
 	app.RabbitConn = conn

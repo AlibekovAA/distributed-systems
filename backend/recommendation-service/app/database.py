@@ -9,7 +9,7 @@ from app.logger import logging
 
 Base = declarative_base()
 database_url = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
-engine_options: dict[str, Any] = {"pool_pre_ping": True, "pool_recycle": 3600}
+engine_options: dict[str, Any] = {"pool_pre_ping": True, "pool_recycle": 3600, "hide_parameters": True}
 if not database_url.startswith("sqlite"):
     engine_options.update(
         {"pool_size": 5, "max_overflow": 5, "pool_timeout": 10, "connect_args": {"connect_timeout": 5}}
@@ -24,10 +24,13 @@ def get_db() -> Generator[Session, None, None]:
     try:
         yield db
         db.commit()
-    except Exception as e:
+    except Exception as error:
         db.rollback()
-        logging.error(f"Database error: {e}")
+        logging.error(
+            "Database session error: %s sqlstate=%s",
+            type(error).__name__,
+            getattr(getattr(error, "orig", None), "pgcode", None),
+        )
         raise
     finally:
         db.close()
-        logging.debug("Database session closed")

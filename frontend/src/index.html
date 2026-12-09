@@ -1,84 +1,175 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Authentication | LUMINA</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="stylesheet" href="styles/common/base.css">
-    <link rel="stylesheet" href="styles/common/notifications.css">
-    <link rel="stylesheet" href="styles/common/loader.css">
-    <link rel="stylesheet" href="modules/auth/auth.css">
-</head>
-<body class="auth-page">
-    <div class="container">
-        <main class="auth-layout">
-            <section class="auth-intro" aria-labelledby="welcomeTitle">
-                <div class="auth-brand">
-                    <span class="brand-mark" aria-hidden="true">L</span>
-                    <span>LUMINA</span>
-                </div>
-                <h1 id="welcomeTitle">Everything worth choosing, in one place.</h1>
-                <p>LUMINA makes everyday choices feel calm, clear, and simple.</p>
-            </section>
-
-            <section class="auth-container" aria-label="Account access">
-                <div class="auth-card-header">
-                    <div>
-                        <h2>Welcome</h2>
-                        <p>Sign in or create your account.</p>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Authentication | LUMINA</title>
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="stylesheet" href="styles/common/base.css" />
+        <link rel="stylesheet" href="styles/common/notifications.css" />
+        <link rel="stylesheet" href="styles/common/loader.css" />
+        <link rel="stylesheet" href="modules/auth/auth.css" />
+    </head>
+    <body class="auth-page">
+        <div class="container">
+            <main class="auth-layout">
+                <section class="auth-intro" aria-labelledby="welcomeTitle">
+                    <div class="auth-brand">
+                        <span class="brand-mark" aria-hidden="true">L</span>
+                        <span>LUMINA</span>
                     </div>
-                    <button class="auth-theme-toggle" type="button" data-theme-toggle>
-                        <svg class="sun-path" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42"/><circle cx="12" cy="12" r="3.5"/></svg>
-                        <svg class="moon-path" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20 15.1A8 8 0 0 1 8.9 4a8 8 0 1 0 11.1 11.1Z"/></svg>
-                    </button>
-                </div>
-                <div class="tabs" role="tablist" aria-label="Authentication">
-                    <button id="loginTab" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="loginForm" data-tab="login">Login</button>
-                    <button id="registerTab" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="registerForm" data-tab="register">Register</button>
-                </div>
+                    <h1 id="welcomeTitle">Everything worth choosing, in one place.</h1>
+                    <p>LUMINA makes everyday choices feel calm, clear, and simple.</p>
+                </section>
 
-                <div class="auth-form-stage">
-                    <form id="loginForm" class="auth-form" role="tabpanel" aria-labelledby="loginTab" novalidate>
-                        <div class="form-fields">
-                            <div class="floating-field">
-                                <input type="email" id="loginEmail" class="input" placeholder=" " required autocomplete="email">
-                                <label for="loginEmail">Email</label>
-                            </div>
-                            <div class="floating-field">
-                                <input type="password" id="loginPassword" class="input" placeholder=" " required autocomplete="current-password">
-                                <label for="loginPassword">Password</label>
-                            </div>
+                <section class="auth-container" aria-label="Account access">
+                    <div class="auth-card-header">
+                        <div>
+                            <h2>Welcome</h2>
+                            <p>Sign in or create your account.</p>
                         </div>
-                        <button type="submit" class="btn">Sign in</button>
-                    </form>
+                        <button class="auth-theme-toggle" type="button" data-theme-toggle>
+                            <svg
+                                class="sun-path"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.75"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M12 3v2M12 19v2M3 12h2M19 12h2M5.64 5.64l1.42 1.42M16.94 16.94l1.42 1.42M18.36 5.64l-1.42 1.42M7.06 16.94l-1.42 1.42"
+                                />
+                                <circle cx="12" cy="12" r="3.5" />
+                            </svg>
+                            <svg
+                                class="moon-path"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.75"
+                                aria-hidden="true"
+                            >
+                                <path d="M20 15.1A8 8 0 0 1 8.9 4a8 8 0 1 0 11.1 11.1Z" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="tabs" role="tablist" aria-label="Authentication">
+                        <button
+                            id="loginTab"
+                            class="tab-btn active"
+                            type="button"
+                            role="tab"
+                            aria-selected="true"
+                            aria-controls="loginForm"
+                            data-tab="login"
+                        >
+                            Login
+                        </button>
+                        <button
+                            id="registerTab"
+                            class="tab-btn"
+                            type="button"
+                            role="tab"
+                            aria-selected="false"
+                            aria-controls="registerForm"
+                            data-tab="register"
+                        >
+                            Register
+                        </button>
+                    </div>
 
-                    <form id="registerForm" class="auth-form hidden" role="tabpanel" aria-labelledby="registerTab" aria-hidden="true" inert novalidate>
-                        <div class="form-fields">
-                            <div class="floating-field">
-                                <input type="text" id="registerName" class="input" placeholder=" " required autocomplete="name">
-                                <label for="registerName">Name</label>
+                    <div class="auth-form-stage">
+                        <form id="loginForm" class="auth-form" role="tabpanel" aria-labelledby="loginTab" novalidate>
+                            <div class="form-fields">
+                                <div class="floating-field">
+                                    <input
+                                        type="email"
+                                        id="loginEmail"
+                                        class="input"
+                                        placeholder=" "
+                                        required
+                                        autocomplete="email"
+                                    />
+                                    <label for="loginEmail">Email</label>
+                                </div>
+                                <div class="floating-field">
+                                    <input
+                                        type="password"
+                                        id="loginPassword"
+                                        class="input"
+                                        placeholder=" "
+                                        required
+                                        autocomplete="current-password"
+                                    />
+                                    <label for="loginPassword">Password</label>
+                                </div>
                             </div>
-                            <div class="floating-field">
-                                <input type="email" id="registerEmail" class="input" placeholder=" " required autocomplete="email">
-                                <label for="registerEmail">Email</label>
+                            <button type="submit" class="btn">Sign in</button>
+                        </form>
+
+                        <form
+                            id="registerForm"
+                            class="auth-form hidden"
+                            role="tabpanel"
+                            aria-labelledby="registerTab"
+                            aria-hidden="true"
+                            inert
+                            novalidate
+                        >
+                            <div class="form-fields">
+                                <div class="floating-field">
+                                    <input
+                                        type="text"
+                                        id="registerName"
+                                        class="input"
+                                        placeholder=" "
+                                        required
+                                        autocomplete="name"
+                                    />
+                                    <label for="registerName">Name</label>
+                                </div>
+                                <div class="floating-field">
+                                    <input
+                                        type="email"
+                                        id="registerEmail"
+                                        class="input"
+                                        placeholder=" "
+                                        required
+                                        autocomplete="email"
+                                    />
+                                    <label for="registerEmail">Email</label>
+                                </div>
+                                <div class="floating-field">
+                                    <input
+                                        type="password"
+                                        id="registerPassword"
+                                        class="input"
+                                        placeholder=" "
+                                        required
+                                        autocomplete="new-password"
+                                    />
+                                    <label for="registerPassword">Password · at least 8 characters</label>
+                                </div>
+                                <div class="floating-field">
+                                    <input
+                                        type="password"
+                                        id="confirmPassword"
+                                        class="input"
+                                        placeholder=" "
+                                        required
+                                        autocomplete="new-password"
+                                    />
+                                    <label for="confirmPassword">Confirm password</label>
+                                </div>
                             </div>
-                            <div class="floating-field">
-                                <input type="password" id="registerPassword" class="input" placeholder=" " required autocomplete="new-password">
-                                <label for="registerPassword">Password · at least 8 characters</label>
-                            </div>
-                            <div class="floating-field">
-                                <input type="password" id="confirmPassword" class="input" placeholder=" " required autocomplete="new-password">
-                                <label for="confirmPassword">Confirm password</label>
-                            </div>
-                        </div>
-                        <button type="submit" class="btn">Create account</button>
-                    </form>
-                </div>
-            </section>
-        </main>
-    </div>
-    <script type="module" src="utils/theme.js"></script>
-    <script type="module" src="main.js"></script>
-</body>
+                            <button type="submit" class="btn">Create account</button>
+                        </form>
+                    </div>
+                </section>
+            </main>
+        </div>
+        <script type="module" src="utils/theme.js"></script>
+        <script type="module" src="main.js"></script>
+    </body>
 </html>

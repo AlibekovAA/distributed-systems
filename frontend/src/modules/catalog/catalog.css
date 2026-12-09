@@ -27,7 +27,10 @@
     border-radius: var(--radius-lg);
     background: var(--color-surface);
     box-shadow: var(--shadow-card);
-    transition: border-color var(--duration-medium) var(--ease-standard), box-shadow var(--duration-medium) var(--ease-standard), transform var(--duration-medium) var(--ease-emphasized);
+    transition:
+        border-color var(--duration-medium) var(--ease-standard),
+        box-shadow var(--duration-medium) var(--ease-standard),
+        transform var(--duration-medium) var(--ease-emphasized);
 }
 
 .product-card::before {
@@ -113,7 +116,11 @@
     background: var(--color-surface-elevated);
     cursor: pointer;
     font-weight: 630;
-    transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
+    transition:
+        color var(--duration-fast) var(--ease-standard),
+        background-color var(--duration-fast) var(--ease-standard),
+        border-color var(--duration-fast) var(--ease-standard),
+        transform var(--duration-fast) var(--ease-standard);
 }
 
 .add-to-cart-btn:hover {
@@ -132,9 +139,14 @@
 }
 
 @media (min-width: 768px) {
-    .catalog-container { padding-bottom: 40px; padding-left: 112px; }
+    .catalog-container {
+        padding-bottom: 40px;
+        padding-left: 112px;
+    }
 }
 
 @media (min-width: 1120px) {
-    .catalog-container { padding-left: 266px; }
+    .catalog-container {
+        padding-left: 266px;
+    }
 }

@@ -4,8 +4,12 @@ dist/
 .venv/
 .uv-cache/
 .uv-python/
+.npm-cache/
 .go-cache/
 .go-mod-cache/
+.go/
+.golangci-cache/
+.tools/
 
 __pycache__/
 *.py[cod]

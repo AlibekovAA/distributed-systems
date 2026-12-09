@@ -2,9 +2,9 @@ package application
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	database "main/src/db"
 	"main/src/models"
 	"net/http"
@@ -36,7 +36,7 @@ func (app *Application) createProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err := database.CreateProduct(r.Context(), app.DB, product)
+	err := database.CreateProduct(r.Context(), app.DB, &product)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/products").Inc()
 		writeJSONError(w, "Failed create product", http.StatusInternalServerError)
@@ -45,7 +45,7 @@ func (app *Application) createProduct(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(product)
+	writeJSON(w, product)
 }
 
 // @Summary Get a list of products
@@ -87,7 +87,11 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 		app.writeFallbackProducts(w, r)
 		return
 	}
-	defer channel.Close()
+	defer func() {
+		if err := channel.Close(); err != nil {
+			log.Printf("Failed to close recommendation channel: %v", err)
+		}
+	}()
 	rabbit := &RabbitMQ{channel: channel}
 
 	correlationID, queueName, err := rabbit.sendRequest(userIDStr, requestIDFromContext(r.Context()))
@@ -105,7 +109,7 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(recommendationResponse.Recommendations)
+	writeJSON(w, recommendationResponse.Recommendations)
 }
 
 func (app *Application) writeFallbackProducts(w http.ResponseWriter, r *http.Request) {
@@ -118,14 +122,8 @@ func (app *Application) writeFallbackProducts(w http.ResponseWriter, r *http.Req
 		writeJSONError(w, "Failed to get products", http.StatusInternalServerError)
 		return
 	}
-	availableProducts := products[:0]
-	for _, product := range products {
-		if product.Quantity > 0 {
-			availableProducts = append(availableProducts, product)
-		}
-	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(availableProducts)
+	writeJSON(w, products)
 }
 
 // @Summary Delete a product
@@ -163,7 +161,9 @@ func (app *Application) deleteProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Write([]byte("Product was deleted"))
+	if _, err := w.Write([]byte("Product was deleted")); err != nil {
+		log.Printf("Failed to write delete response: %v", err)
+	}
 }
 
 func validateProduct(product models.Product) error {

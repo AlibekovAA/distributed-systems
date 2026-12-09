@@ -186,15 +186,19 @@ class RabbitMQConnection:
             target_queue = self.queue_name
             headers["x-retry-count"] = retry_count + 1
             logging.warning(
-                "Retrying failed message: request_id=%s attempt=%s error=%s",
+                "Retrying failed message: request_id=%s attempt=%s error_type=%s",
                 properties.correlation_id,
                 retry_count + 1,
-                error,
+                type(error).__name__,
             )
         else:
             target_queue = self.dead_letter_queue
             headers["x-final-error"] = type(error).__name__
-            logging.error("Moving failed message to DLQ: request_id=%s", properties.correlation_id)
+            logging.error(
+                "Moving failed message to DLQ: request_id=%s error_type=%s",
+                properties.correlation_id,
+                type(error).__name__,
+            )
 
         retry_properties = pika.BasicProperties(
             content_type=properties.content_type,
@@ -240,11 +244,6 @@ class RabbitMQConnection:
                     self.send_message(message=result, routing_key=reply_to, correlation_id=correlation_id)
                 ch.basic_ack(delivery_tag=method.delivery_tag)
             except Exception as e:
-                logging.error(
-                    "Message processing failed: request_id=%s error=%s",
-                    properties.correlation_id,
-                    e,
-                )
                 self._retry_or_dead_letter(ch, method, properties, body, e)
 
         self.channel.basic_consume(queue=self.queue_name, on_message_callback=wrapped_callback, auto_ack=False)

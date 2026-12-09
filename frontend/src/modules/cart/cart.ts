@@ -43,22 +43,6 @@ function createEmptyState(): HTMLElement {
     });
 }
 
-function createErrorState(): HTMLElement {
-    const panel = createStatePanel({
-        type: 'error',
-        title: "Couldn't load shopping cart",
-        description: 'Check your connection and try again.',
-    });
-
-    const retryButton = document.createElement('button');
-    retryButton.type = 'button';
-    retryButton.className = 'btn retry-btn';
-    retryButton.textContent = 'Try Again';
-
-    panel.appendChild(retryButton);
-    return panel;
-}
-
 function createCartItem(item: GroupedProduct): HTMLElement {
     const cartItem = document.createElement('div');
     cartItem.className = 'cart-item';
@@ -142,7 +126,22 @@ async function initializeCart() {
     } catch {
         NotificationManager.error('Failed to load shopping cart');
         currentCartItems = [];
-        cartItemsContainer.replaceChildren(createErrorState());
+        cartItemsContainer.replaceChildren(
+            createStatePanel({
+                type: 'error',
+                title: "Couldn't load shopping cart",
+                description: 'Check your connection and try again.',
+                action: {
+                    kind: 'button',
+                    label: 'Try Again',
+                    className: 'btn retry-btn',
+                    onClick: () => {
+                        cartItemsContainer.querySelector<HTMLButtonElement>('.retry-btn')?.setAttribute('disabled', '');
+                        void initializeCart();
+                    },
+                },
+            }),
+        );
     } finally {
         cartContainer?.setAttribute('aria-busy', 'false');
     }
@@ -151,13 +150,6 @@ async function initializeCart() {
 async function handleCartClick(event: Event): Promise<void> {
     const target = event.target as HTMLElement | null;
     if (!target) return;
-
-    const retryButton = target.closest('.retry-btn') as HTMLButtonElement | null;
-    if (retryButton) {
-        retryButton.disabled = true;
-        await initializeCart();
-        return;
-    }
 
     const payButton = target.closest('.pay-for-order-btn') as HTMLButtonElement | null;
     if (payButton) {
@@ -216,7 +208,7 @@ async function handlePayment(cartItems: Product[], sourceButton: HTMLButtonEleme
             sourceButton.removeAttribute('aria-busy');
             sourceButton.focus();
         }
-    } catch (error) {
+    } catch {
         NotificationManager.error('An error occurred while processing payment');
     }
 }

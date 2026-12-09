@@ -93,6 +93,5 @@ async def metrics_middleware(request: Request, call_next):
 
     if endpoint.endswith(".html") or endpoint == "/" or endpoint.endswith("/profile") or endpoint.endswith("/login"):
         PAGE_LOAD_TIME.observe(response_time)
-        logging.info(f"Page load time for {endpoint}: {response_time:.4f}s")
 
     return response
