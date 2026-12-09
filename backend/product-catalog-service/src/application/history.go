@@ -8,7 +8,6 @@ import (
 	"net/http"
 
 	"github.com/gorilla/mux"
-	"github.com/prometheus/client_golang/prometheus"
 )
 
 // @Summary User's order history
@@ -19,10 +18,7 @@ import (
 // @Success 200
 // @Router /orders/{email}/history [get]
 func (app *Application) getHistoryOrders(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/orders/{email}/history").Inc()
-
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/orders/{email}/history"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/orders/{email}/history").ObserveDuration()
 
 	email, ok := requireOwnEmail(w, r, mux.Vars(r)["email"])
 	if !ok {

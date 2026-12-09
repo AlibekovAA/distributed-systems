@@ -27,7 +27,8 @@ const validateAuthFields = (form: HTMLFormElement, fields: string[]): Record<str
 
 const handleLogin = async (form: HTMLFormElement) => {
     const values = validateAuthFields(form, ['loginEmail', 'loginPassword']);
-    if (!values || !validateEmail(values.loginEmail)) {
+    if (!values) return;
+    if (!validateEmail(values.loginEmail)) {
         NotificationManager.error('Please enter a valid email address');
         return;
     }
@@ -37,15 +38,14 @@ const handleLogin = async (form: HTMLFormElement) => {
     if (submitButton) submitButton.disabled = true;
 
     try {
-        const { refresh_token } = await LoaderManager.wrap(AuthService.login(values.loginEmail, values.loginPassword));
-        if (refresh_token) localStorage.setItem('refresh_token', refresh_token);
+        await LoaderManager.wrap(AuthService.login(values.loginEmail, values.loginPassword));
 
         const { has_preferences } = await LoaderManager.wrap(AuthService.checkPreferences());
         if (!has_preferences) {
-            NotificationManager.success('Successful entry! Please complete your preferences.');
+            NotificationManager.queueForNextPage('Signed in. Complete your preferences to continue.', 'success');
             window.location.replace('/pages/onboarding/index.html');
         } else {
-            NotificationManager.success('Successful entry!');
+            NotificationManager.queueForNextPage('Welcome back.', 'success');
             window.location.replace('/pages/profile/index.html');
         }
     } catch (error) {
@@ -58,7 +58,8 @@ const handleLogin = async (form: HTMLFormElement) => {
 
 const handleRegister = async (form: HTMLFormElement) => {
     const values = validateAuthFields(form, ['registerName', 'registerEmail', 'registerPassword', 'confirmPassword']);
-    if (!values || !validateEmail(values.registerEmail)) {
+    if (!values) return;
+    if (!validateEmail(values.registerEmail)) {
         NotificationManager.error('Please enter a valid email address');
         return;
     }

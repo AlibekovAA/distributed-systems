@@ -16,7 +16,7 @@ class RecommendationEngine:
 
     def _get_user_preferences(self) -> Dict[str, float]:
         if self._preferences_cache is None:
-            prefs = self.db.query(UserPreferences).filter(UserPreferences.user_id == self.user_id).all()
+            prefs = self.db.scalars(select(UserPreferences).where(UserPreferences.user_id == self.user_id)).all()
             self._preferences_cache = {
                 cast(str, p.preference_name): float(cast(str, p.preference_value)) for p in prefs
             }
@@ -36,10 +36,11 @@ class RecommendationEngine:
 
         score_rows = cast(
             list[tuple[Any, Any]],
-            self.db.query(History.product_id, func.count(History.id))
-            .filter(History.user_id.in_(similar_users))
-            .group_by(History.product_id)
-            .all(),
+            self.db.execute(
+                select(History.product_id, func.count(History.id))
+                .where(History.user_id.in_(similar_users))
+                .group_by(History.product_id)
+            ).all(),
         )
         scores: dict[int, int] = {cast(int, product_id): cast(int, count) for product_id, count in score_rows}
 
@@ -47,28 +48,26 @@ class RecommendationEngine:
         return {pid: count / total for pid, count in scores.items()}
 
     def _find_similar_users(self, n_similar: int = 10) -> List[int]:
-        target_products = (
-            self.db.query(History.product_id).filter(History.user_id == self.user_id).distinct().subquery()
-        )
-        target_count = self.db.query(func.count()).select_from(target_products).scalar() or 0
+        target_products = select(History.product_id).where(History.user_id == self.user_id).distinct().subquery()
+        target_count = self.db.scalar(select(func.count()).select_from(target_products)) or 0
         if target_count == 0:
             return []
 
         user_product_counts = (
-            self.db.query(
+            select(
                 History.user_id.label("user_id"),
                 func.count(func.distinct(History.product_id)).label("product_count"),
             )
-            .filter(History.user_id != self.user_id)
+            .where(History.user_id != self.user_id)
             .group_by(History.user_id)
             .subquery()
         )
         overlap_counts = (
-            self.db.query(
+            select(
                 History.user_id.label("user_id"),
                 func.count(func.distinct(History.product_id)).label("overlap_count"),
             )
-            .filter(
+            .where(
                 History.user_id != self.user_id,
                 History.product_id.in_(select(target_products.c.product_id)),
             )
@@ -76,21 +75,23 @@ class RecommendationEngine:
             .subquery()
         )
         similarity = overlap_counts.c.overlap_count / func.sqrt(target_count * user_product_counts.c.product_count)
-        similar_users = (
-            self.db.query(overlap_counts.c.user_id)
+        similar_users = self.db.execute(
+            select(overlap_counts.c.user_id)
             .join(user_product_counts, user_product_counts.c.user_id == overlap_counts.c.user_id)
             .order_by(similarity.desc(), overlap_counts.c.user_id.desc())
             .limit(n_similar)
-            .all()
-        )
+        ).all()
         return [cast(int, user_id) for (user_id,) in similar_users]
 
     def get_recommendations(self) -> List[Tuple[Product, float]]:
         products = (
-            self.db.query(Product)
-            .options(joinedload(Product.categories))
-            .filter(cast(Any, Product.quantity > 0))
-            .order_by(Product.id)
+            self.db.scalars(
+                select(Product)
+                .options(joinedload(Product.categories))
+                .where(cast(Any, Product.quantity > 0))
+                .order_by(Product.id)
+            )
+            .unique()
             .all()
         )
         if not products:
@@ -104,4 +105,5 @@ class RecommendationEngine:
             collab_score = collab_scores.get(cast(int, product.id), 0.0)
             final_score = (pref_score * 0.6) + (collab_score * 0.4)
             recommendations.append((product, final_score))
-        return sorted(recommendations, key=lambda item: item[1], reverse=True)
+        recommendations.sort(key=lambda item: item[1], reverse=True)
+        return recommendations

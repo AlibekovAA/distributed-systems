@@ -101,10 +101,10 @@ async function renderNavigation(): Promise<void> {
                     </span>
                     <span class="menu-text">Theme</span>
                 </button>
-                <a href="#" id="logoutBtn" class="menu-item logout-item">
+                <button id="logoutBtn" class="menu-item logout-item" type="button">
                     <span class="menu-icon">${icon('<path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/>')}</span>
                     <span class="menu-text">Sign out</span>
-                </a>
+                </button>
             </div>
         </div>
     `;

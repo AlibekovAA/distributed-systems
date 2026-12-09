@@ -54,6 +54,7 @@ async function evaluateGuard(mode: GuardMode): Promise<PreferenceCheck | null> {
         revealRoute();
         return preferences;
     } catch {
+        if (!localStorage.getItem('access_token')?.trim()) return null;
         renderGuardError();
         return null;
     }
@@ -67,3 +68,7 @@ export function authGuard(mode: GuardMode = 'protected'): Promise<PreferenceChec
     guardPromises.set(mode, guard);
     return guard;
 }
+
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted && !localStorage.getItem('access_token')?.trim()) redirect(LOGIN_PATH);
+});

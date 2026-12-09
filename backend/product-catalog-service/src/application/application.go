@@ -14,7 +14,7 @@ import (
 	_ "github.com/lib/pq"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/streadway/amqp"
+	amqp "github.com/rabbitmq/amqp091-go"
 	httpSwagger "github.com/swaggo/http-swagger"
 )
 
@@ -90,6 +90,11 @@ func initMetrics() {
 		prometheus.MustRegister(rabbitmqRequestDuration)
 		prometheus.MustRegister(rabbitmqErrorsTotal)
 	})
+}
+
+func trackHTTPRequest(method string, endpoint string) *prometheus.Timer {
+	requestCount.WithLabelValues(method, endpoint).Inc()
+	return prometheus.NewTimer(requestDuration.WithLabelValues(method, endpoint))
 }
 
 type Application struct {

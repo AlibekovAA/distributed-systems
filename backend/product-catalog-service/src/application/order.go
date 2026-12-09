@@ -10,7 +10,6 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
-	"github.com/prometheus/client_golang/prometheus"
 )
 
 // @Summary Add an item to the cart
@@ -20,9 +19,7 @@ import (
 // @Success 201
 // @Router /order/add [post]
 func (app *Application) addToOrder(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/order/add").Inc()
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/order/add"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/order/add").ObserveDuration()
 
 	var order models.Order
 	if !decodeJSONBody(w, r, &order) {
@@ -63,9 +60,7 @@ func (app *Application) addToOrder(w http.ResponseWriter, r *http.Request) {
 // @Success 200
 // @Router /order/{email} [get]
 func (app *Application) getOrder(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/order/{email}").Inc()
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/order/{email}"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/order/{email}").ObserveDuration()
 
 	email, ok := requireOwnEmail(w, r, mux.Vars(r)["email"])
 	if !ok {
@@ -103,9 +98,7 @@ func (app *Application) getOrder(w http.ResponseWriter, r *http.Request) {
 // @Success 200
 // @Router /order/{email}/{product_id} [delete]
 func (app *Application) removeFromOrder(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/order/{email}/{product_id}").Inc()
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/order/{email}/{product_id}"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/order/{email}/{product_id}").ObserveDuration()
 
 	email, ok := requireOwnEmail(w, r, mux.Vars(r)["email"])
 	if !ok {
@@ -146,9 +139,7 @@ func (app *Application) removeFromOrder(w http.ResponseWriter, r *http.Request) 
 // @Success 200
 // @Router /order/{email}/pay [post]
 func (app *Application) payForOrder(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/order/{email}/pay").Inc()
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/order/{email}/pay"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/order/{email}/pay").ObserveDuration()
 
 	email, ok := requireOwnEmail(w, r, mux.Vars(r)["email"])
 	if !ok {
@@ -156,8 +147,7 @@ func (app *Application) payForOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var order models.Order
-	if !decodeJSONBody(w, r, &order) {
+	if !decodeJSONBody(w, r, &models.Order{}) {
 		errorCount.WithLabelValues(r.Method, "/order/{email}/pay").Inc()
 		return
 	}
@@ -198,9 +188,7 @@ func (app *Application) payForOrder(w http.ResponseWriter, r *http.Request) {
 // @Success 200
 // @Router /order/{email}/clear [post]
 func (app *Application) clearCart(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/order/{email}/clear").Inc()
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/order/{email}/clear"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/order/{email}/clear").ObserveDuration()
 
 	email, ok := requireOwnEmail(w, r, mux.Vars(r)["email"])
 	if !ok {

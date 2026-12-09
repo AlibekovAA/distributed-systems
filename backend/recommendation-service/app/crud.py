@@ -1,6 +1,6 @@
 from typing import Any, cast
 
-from sqlalchemy import func
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as postgresql_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -21,12 +21,13 @@ def update_user_preferences(db: Session, user_id: int) -> None:
 
     category_rows = cast(
         list[tuple[Any, int]],
-        db.query(Category.name, func.count(History.id))
-        .join(ProductCategory, ProductCategory.product_id == History.product_id)
-        .join(Category, Category.id == ProductCategory.category_id)
-        .filter(History.user_id == user_id)
-        .group_by(Category.name)
-        .all(),
+        db.execute(
+            select(Category.name, func.count(History.id))
+            .join(ProductCategory, ProductCategory.product_id == History.product_id)
+            .join(Category, Category.id == ProductCategory.category_id)
+            .where(History.user_id == user_id)
+            .group_by(Category.name)
+        ).all(),
     )
     category_counts: dict[str, int] = {cast(str, category): count for category, count in category_rows}
 

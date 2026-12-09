@@ -2,6 +2,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from models.user_model import User
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import ALGORITHM, SECRET_KEY
@@ -29,7 +30,7 @@ def get_current_user(token: str = token_dependency, db: Session = db_dependency)
         logging.warning("Token validation failed: JWTError")
         raise credentials_exception
 
-    user = db.query(User).filter(User.email == email).first()
+    user = db.scalar(select(User).where(User.email == email).limit(1))
     if not user:
         logging.warning("Token validation failed: user not found")
         raise credentials_exception

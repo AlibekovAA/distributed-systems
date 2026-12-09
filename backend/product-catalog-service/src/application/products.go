@@ -13,7 +13,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/gorilla/mux"
-	"github.com/prometheus/client_golang/prometheus"
 )
 
 // @Summary Create a new product
@@ -23,9 +22,7 @@ import (
 // @Success 201
 // @Router /products [post]
 func (app *Application) createProduct(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/products").Inc()
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/products"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/products").ObserveDuration()
 
 	var product models.Product
 	if !decodeJSONBody(w, r, &product) {
@@ -58,10 +55,7 @@ func (app *Application) createProduct(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {array} string
 // @Router /products/{email} [get]
 func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/products/{email}").Inc()
-
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/products/{email}"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/products/{email}").ObserveDuration()
 
 	email, ok := requireOwnEmail(w, r, mux.Vars(r)["email"])
 	if !ok {
@@ -134,10 +128,7 @@ func (app *Application) writeFallbackProducts(w http.ResponseWriter, r *http.Req
 // @Success 200 {array} string
 // @Router /products/{id} [delete]
 func (app *Application) deleteProduct(w http.ResponseWriter, r *http.Request) {
-	requestCount.WithLabelValues(r.Method, "/products/{id}").Inc()
-
-	timer := prometheus.NewTimer(requestDuration.WithLabelValues(r.Method, "/products/{id}"))
-	defer timer.ObserveDuration()
+	defer trackHTTPRequest(r.Method, "/products/{id}").ObserveDuration()
 
 	id, err := strconv.Atoi(mux.Vars(r)["id"])
 	if err != nil {

@@ -5,6 +5,7 @@ from typing import cast
 from models.category_model import Category
 from models.preference_model import UserPreference
 from models.user_schemas import ALLOWED_PREFERENCE_SCORES, UserPreferenceCreate
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -14,7 +15,7 @@ class PreferenceValidationError(ValueError):
 
 
 def get_active_categories(db: Session) -> list[Category]:
-    return db.query(Category).order_by(Category.id).all()
+    return list(db.scalars(select(Category).order_by(Category.id)).all())
 
 
 def is_onboarding_complete(categories: Sequence[Category], preferences: Sequence[UserPreference]) -> bool:
@@ -43,14 +44,14 @@ def get_onboarding_status(db: Session, user_id: int) -> tuple[bool, list[Categor
         return True, categories
 
     category_names = [cast(str, category.name) for category in categories]
-    preferences = (
-        db.query(UserPreference)
-        .filter(
-            UserPreference.user_id == user_id,
-            UserPreference.source == "manual",
-            UserPreference.preference_name.in_(category_names),
-        )
-        .all()
+    preferences = list(
+        db.scalars(
+            select(UserPreference).where(
+                UserPreference.user_id == user_id,
+                UserPreference.source == "manual",
+                UserPreference.preference_name.in_(category_names),
+            )
+        ).all()
     )
     return is_onboarding_complete(categories, preferences), categories
 

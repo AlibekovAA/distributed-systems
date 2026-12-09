@@ -3,7 +3,7 @@ import NotificationManager from '../../utils/notifications.js';
 import { authGuard } from '../../utils/authGuard.js';
 import LoaderManager from '../../utils/loader.js';
 import { initializeLogout } from '../../utils/logout.js';
-import { createEmptyStateIcon } from '../../utils/stateIcon.js';
+import { createStatePanel } from '../../utils/statePanel.js';
 import { formatCurrency } from '../../utils/currency.js';
 
 interface GroupedItem {
@@ -93,44 +93,6 @@ function createOrderElement(order: Order): HTMLElement {
     return orderGroup;
 }
 
-function createHistoryState(type: 'empty' | 'error'): HTMLElement {
-    const panel = document.createElement('div');
-    panel.className = 'state-panel';
-    panel.setAttribute('role', type === 'error' ? 'alert' : 'status');
-
-    const icon = type === 'empty' ? createEmptyStateIcon() : document.createElement('div');
-    if (type === 'error') {
-        icon.className = 'state-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = '!';
-    }
-
-    const title = document.createElement('h2');
-    title.textContent = type === 'empty' ? 'History is empty' : "Couldn't load purchase history";
-
-    const description = document.createElement('p');
-    description.textContent = type === 'empty'
-        ? 'You have not made any purchases yet'
-        : 'Check your connection and try again.';
-
-    panel.append(icon, title, description);
-    if (type === 'empty') {
-        const link = document.createElement('a');
-        link.href = '/pages/catalog/index.html';
-        link.className = 'btn go-to-catalog-btn';
-        link.textContent = 'Go to Catalog';
-        panel.appendChild(link);
-    } else {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'btn retry-btn';
-        button.textContent = 'Try Again';
-        button.addEventListener('click', initializeHistory, { once: true });
-        panel.appendChild(button);
-    }
-    return panel;
-}
-
 function renderHistoryContent(historyContent: Element, content: HTMLElement): void {
     const pageHeader = historyContent.querySelector('.page-header');
     historyContent.replaceChildren();
@@ -150,7 +112,17 @@ async function initializeHistory() {
         const orders = await LoaderManager.wrap(CatalogService.getOrderHistory(), true);
 
         if (!orders || orders.length === 0) {
-            renderHistoryContent(historyContent, createHistoryState('empty'));
+            renderHistoryContent(historyContent, createStatePanel({
+                type: 'empty',
+                title: 'History is empty',
+                description: 'You have not made any purchases yet',
+                action: {
+                    kind: 'link',
+                    label: 'Go to Catalog',
+                    className: 'btn go-to-catalog-btn',
+                    href: '/pages/catalog/index.html'
+                }
+            }));
             return;
         }
 
@@ -164,7 +136,17 @@ async function initializeHistory() {
 
     } catch {
         NotificationManager.error("Couldn't load purchase history");
-        renderHistoryContent(historyContent, createHistoryState('error'));
+        renderHistoryContent(historyContent, createStatePanel({
+            type: 'error',
+            title: "Couldn't load purchase history",
+            description: 'Check your connection and try again.',
+            action: {
+                kind: 'button',
+                label: 'Try Again',
+                className: 'btn retry-btn',
+                onClick: initializeHistory
+            }
+        }));
     } finally {
         historyContainer?.setAttribute('aria-busy', 'false');
     }

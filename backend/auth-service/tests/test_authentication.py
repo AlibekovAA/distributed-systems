@@ -1,6 +1,7 @@
 from typing import Any
 
 from fastapi.testclient import TestClient
+from pytest import LogCaptureFixture
 
 
 class TestAuthenticationFlow:
@@ -15,10 +16,13 @@ class TestAuthenticationFlow:
         assert "refresh_token" in response.json()
         assert response.json()["token_type"] == "bearer"
 
-    def test_invalid_credentials(self, client: TestClient, registered_user: dict[str, Any]) -> None:
+    def test_invalid_credentials(
+        self, client: TestClient, registered_user: dict[str, Any], caplog: LogCaptureFixture
+    ) -> None:
         response = client.post("/auth/login", json={"email": "test@example.com", "password": "wrongpassword"})
         assert response.status_code == 401
         assert "Invalid credentials" in response.json()["detail"]
+        assert "Database session error" not in caplog.messages
 
     def test_nonexistent_user_login(self, client: TestClient) -> None:
         response = client.post("/auth/login", json={"email": "nonexistent@example.com", "password": "password123"})

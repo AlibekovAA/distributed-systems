@@ -2,6 +2,7 @@ from contextlib import contextmanager
 
 from app.core.config import DATABASE_URL
 from app.core.logger import logging
+from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
@@ -25,9 +26,12 @@ def get_db():
     db = SessionLocal()
     try:
         yield db
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception:
         db.rollback()
-        logging.error("Database session error")
+        logging.exception("Database session error")
         raise
     finally:
         db.close()

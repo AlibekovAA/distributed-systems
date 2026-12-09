@@ -6,11 +6,11 @@ import { initializeLogout } from '../../utils/logout.js';
 
 const PROFILE_PATH = '/pages/profile/index.html';
 const SCORES = [
-    { value: 2, label: 'Low' },
-    { value: 4, label: 'Mild' },
-    { value: 6, label: 'Good' },
-    { value: 8, label: 'High' },
-    { value: 10, label: 'Love it' },
+    { value: 2, label: 'Not at all', accessibleLabel: 'Not interested at all' },
+    { value: 4, label: 'Low', accessibleLabel: 'Not very interested' },
+    { value: 6, label: 'Neutral', accessibleLabel: 'Neutral' },
+    { value: 8, label: 'Interested', accessibleLabel: 'Interested' },
+    { value: 10, label: 'Very', accessibleLabel: 'Very interested' },
 ] as const;
 
 function renderState(title: string, description: string, retry = false): void {
@@ -50,7 +50,7 @@ function createRatingOption(categoryId: number, score: typeof SCORES[number]): H
     input.name = `category_${categoryId}`;
     input.value = String(score.value);
     input.required = true;
-    input.setAttribute('aria-label', `${score.value} — ${score.label}`);
+    input.setAttribute('aria-label', `${score.value} — ${score.accessibleLabel}`);
 
     const value = document.createElement('span');
     value.className = 'rating-value';
@@ -62,22 +62,18 @@ function createRatingOption(categoryId: number, score: typeof SCORES[number]): H
     return label;
 }
 
-function createCategory(category: Category, index: number): HTMLFieldSetElement {
+function createCategory(category: Category): HTMLFieldSetElement {
     const fieldset = document.createElement('fieldset');
     fieldset.className = 'preference-card';
     fieldset.dataset.categoryId = String(category.id);
 
-    const number = document.createElement('span');
-    number.className = 'preference-number';
-    number.setAttribute('aria-hidden', 'true');
-    number.textContent = String(index + 1).padStart(2, '0');
     const legend = document.createElement('legend');
     legend.className = 'preference-title';
     legend.textContent = category.name;
     const scale = document.createElement('div');
     scale.className = 'rating-scale';
     for (const score of SCORES) scale.appendChild(createRatingOption(category.id, score));
-    fieldset.append(legend, number, scale);
+    fieldset.append(legend, scale);
     return fieldset;
 }
 
@@ -134,7 +130,7 @@ function initializeForm(categories: Category[]): void {
 
         try {
             await LoaderManager.wrap(AuthService.savePreferences(preferences));
-            NotificationManager.success('Your preferences have been saved.');
+            NotificationManager.queueForNextPage('Your preferences have been saved.', 'success');
             window.location.replace(PROFILE_PATH);
         } catch {
             NotificationManager.error('We could not save your preferences. Please try again.');

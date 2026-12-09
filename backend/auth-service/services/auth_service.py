@@ -6,6 +6,7 @@ from app.core.logger import logging
 from jose import jwt
 from models.user_model import User
 from passlib.context import CryptContext
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -36,7 +37,7 @@ def create_refresh_token(data: dict) -> str:
 
 
 def authenticate_user(db: Session, email: str, password: str) -> User | None:
-    user = db.query(User).filter(User.email == email).first()
+    user = db.scalar(select(User).where(User.email == email).limit(1))
     if not user or not verify_password(password, cast(str, user.hashed_password)):
         return None
     logging.info("User authenticated successfully")

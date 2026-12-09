@@ -63,8 +63,3 @@ class UserPreferenceCreate(BaseModel):
 
 
 PreferenceSubmission = list[UserPreferenceCreate]
-
-
-class Category(BaseModel):
-    id: int
-    name: str

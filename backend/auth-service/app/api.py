@@ -28,6 +28,7 @@ from services.preference_service import (
     get_onboarding_status,
     save_user_preferences,
 )
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -43,7 +44,7 @@ logging.info("API router initialized")
 
 @router.post("/register", response_model=User)
 def register(user: UserCreate, db: Session = db_dependency):
-    db_user = db.query(UserModel).filter(UserModel.email == user.email).first()
+    db_user = db.scalar(select(UserModel).where(UserModel.email == user.email).limit(1))
     if db_user:
         logging.info("Registration failed: email already registered")
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -95,7 +96,7 @@ def refresh_token(request: RefreshTokenRequest, db: Session = db_dependency):
         logging.warning("Token refresh failed: JWTError")
         raise credentials_exception
 
-    user = db.query(UserModel).filter(UserModel.email == email).first()
+    user = db.scalar(select(UserModel).where(UserModel.email == email).limit(1))
     if not user or payload.get("ver") != user.token_version:
         raise credentials_exception
     role = "admin" if user.email.lower() == ADMIN_EMAIL else "user"

@@ -4,7 +4,7 @@ import NotificationManager from '../../utils/notifications.js';
 import { authGuard } from '../../utils/authGuard.js';
 import LoaderManager from '../../utils/loader.js';
 import { initializeLogout } from '../../utils/logout.js';
-import { createEmptyStateIcon } from '../../utils/stateIcon.js';
+import { createStatePanel } from '../../utils/statePanel.js';
 import { formatCurrency } from '../../utils/currency.js';
 
 function createProductCard({ id, name, description, price, quantity }: Product): HTMLElement {
@@ -87,38 +87,6 @@ async function handleAddToCartClick(event: Event): Promise<void> {
     }
 }
 
-function createStatePanel(type: 'empty' | 'error', retry?: () => void): HTMLElement {
-    const panel = document.createElement('div');
-    panel.className = 'state-panel';
-    panel.setAttribute('role', type === 'error' ? 'alert' : 'status');
-
-    const icon = type === 'empty' ? createEmptyStateIcon() : document.createElement('div');
-    if (type === 'error') {
-        icon.className = 'state-icon';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = '!';
-    }
-
-    const title = document.createElement('h2');
-    title.textContent = type === 'empty' ? 'Catalog is empty' : "Couldn't load product catalog";
-
-    const description = document.createElement('p');
-    description.textContent = type === 'empty'
-        ? 'Products will appear here when they become available.'
-        : 'Check your connection and try again.';
-
-    panel.append(icon, title, description);
-    if (retry) {
-        const button = document.createElement('button');
-        button.className = 'btn retry-btn';
-        button.type = 'button';
-        button.textContent = 'Try Again';
-        button.addEventListener('click', retry, { once: true });
-        panel.appendChild(button);
-    }
-    return panel;
-}
-
 async function initializeCatalog() {
     if (!(await authGuard())) return;
 
@@ -132,7 +100,11 @@ async function initializeCatalog() {
         catalogContent.querySelector('.products-grid, .state-panel')?.remove();
 
         if (!products.length) {
-            catalogContent.appendChild(createStatePanel('empty'));
+            catalogContent.appendChild(createStatePanel({
+                type: 'empty',
+                title: 'Catalog is empty',
+                description: 'Products will appear here when they become available.'
+            }));
             return;
         }
 
@@ -151,7 +123,17 @@ async function initializeCatalog() {
     } catch {
         NotificationManager.error('Failed to load product catalog');
         catalogContent.querySelector('.products-grid, .state-panel')?.remove();
-        catalogContent.appendChild(createStatePanel('error', initializeCatalog));
+        catalogContent.appendChild(createStatePanel({
+            type: 'error',
+            title: "Couldn't load product catalog",
+            description: 'Check your connection and try again.',
+            action: {
+                kind: 'button',
+                label: 'Try Again',
+                className: 'btn retry-btn',
+                onClick: initializeCatalog
+            }
+        }));
     } finally {
         catalogContainer?.setAttribute('aria-busy', 'false');
     }
