@@ -5,7 +5,7 @@ import { authGuard } from '../../utils/authGuard.js';
 import LoaderManager from '../../utils/loader.js';
 import { showPaymentModal } from '../payment/payment.js';
 import { initializeLogout } from '../../utils/logout.js';
-import { createEmptyStateIcon } from '../../utils/stateIcon.js';
+import { createStatePanel } from '../../utils/statePanel.js';
 import { formatCurrency } from '../../utils/currency.js';
 import { requestBalanceRefresh } from '../../utils/balance.js';
 
@@ -30,49 +30,32 @@ function groupCartItems(cartItems: Product[]): GroupedProduct[] {
 }
 
 function createEmptyState(): HTMLElement {
-    const panel = document.createElement('div');
-    panel.className = 'state-panel';
-    panel.setAttribute('role', 'status');
-
-    const icon = createEmptyStateIcon();
-
-    const title = document.createElement('h2');
-    title.textContent = 'Your Cart is Empty';
-
-    const description = document.createElement('p');
-    description.textContent = 'Browse our catalog to find products you like';
-
-    const link = document.createElement('a');
-    link.href = '/pages/catalog/index.html';
-    link.className = 'btn go-to-catalog-btn';
-    link.textContent = 'Go to Catalog';
-
-    panel.append(icon, title, description, link);
-    return panel;
+    return createStatePanel({
+        type: 'empty',
+        title: 'Your Cart is Empty',
+        description: 'Browse our catalog to find products you like',
+        action: {
+            kind: 'link',
+            label: 'Go to Catalog',
+            className: 'btn go-to-catalog-btn',
+            href: '/pages/catalog/index.html',
+        },
+    });
 }
 
 function createErrorState(): HTMLElement {
-    const panel = document.createElement('div');
-    panel.className = 'state-panel';
-    panel.setAttribute('role', 'alert');
-
-    const icon = document.createElement('div');
-    icon.className = 'state-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '!';
-
-    const title = document.createElement('h2');
-    title.textContent = "Couldn't load shopping cart";
-
-    const description = document.createElement('p');
-    description.textContent = 'Check your connection and try again.';
+    const panel = createStatePanel({
+        type: 'error',
+        title: "Couldn't load shopping cart",
+        description: 'Check your connection and try again.',
+    });
 
     const retryButton = document.createElement('button');
     retryButton.type = 'button';
     retryButton.className = 'btn retry-btn';
     retryButton.textContent = 'Try Again';
 
-    panel.append(icon, title, description, retryButton);
+    panel.appendChild(retryButton);
     return panel;
 }
 

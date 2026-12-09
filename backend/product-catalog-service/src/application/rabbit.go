@@ -3,11 +3,13 @@ package application
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log"
+	"main/src/models"
 	"strconv"
 	"time"
 
-	"github.com/prometheus/client_golang/prometheus"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -34,9 +36,6 @@ func (r *RabbitMQ) initializeRequestQueue() error {
 
 func (r *RabbitMQ) sendRequest(userID string, requestID string) (string, string, error) {
 	rabbitmqRequestsTotal.WithLabelValues(requestQueue).Inc()
-
-	timer := prometheus.NewTimer(rabbitmqRequestDuration.WithLabelValues(requestQueue))
-	defer timer.ObserveDuration()
 
 	err := r.initializeRequestQueue()
 	if err != nil {
@@ -93,10 +92,7 @@ func (r *RabbitMQ) sendRequest(userID string, requestID string) (string, string,
 	return correlationID, tempQueue.Name, nil
 }
 
-func (r *RabbitMQ) receiveResponse(ctx context.Context, userID string, correlationID string, queueName string) string {
-	timer := prometheus.NewTimer(rabbitmqRequestDuration.WithLabelValues(requestQueue))
-	defer timer.ObserveDuration()
-
+func (r *RabbitMQ) receiveResponse(ctx context.Context, userID string, correlationID string, queueName string) (models.RecommendationResponse, error) {
 	log.Printf("Waiting for recommendation response: request_id=%s", correlationID)
 	defer func() {
 		if _, err := r.channel.QueueDelete(queueName, false, false, false); err != nil {
@@ -118,7 +114,7 @@ func (r *RabbitMQ) receiveResponse(ctx context.Context, userID string, correlati
 	if err != nil {
 		rabbitmqErrorsTotal.WithLabelValues(requestQueue).Inc()
 		log.Printf("Error connecting to response queue: %v", err)
-		return ""
+		return models.RecommendationResponse{}, err
 	}
 	defer r.channel.Cancel(consumerTag, false)
 
@@ -129,32 +125,30 @@ func (r *RabbitMQ) receiveResponse(ctx context.Context, userID string, correlati
 		select {
 		case msg, ok := <-msgs:
 			if !ok {
-				return ""
+				return models.RecommendationResponse{}, errors.New("recommendation response channel closed")
 			}
 			if msg.CorrelationId != correlationID {
 				continue
 			}
 
-			var response map[string]interface{}
+			var response models.RecommendationResponse
 			if err := json.Unmarshal(msg.Body, &response); err != nil {
 				rabbitmqErrorsTotal.WithLabelValues(requestQueue).Inc()
 				log.Printf("Error unmarshaling response: %v", err)
-				continue
+				return models.RecommendationResponse{}, fmt.Errorf("decode recommendation response: %w", err)
 			}
 
-			if responseUserID, ok := response["user_id"].(float64); ok {
-				if strconv.FormatFloat(responseUserID, 'f', 0, 64) == userID {
-					rabbitmqResponsesTotal.WithLabelValues(requestQueue).Inc()
-					log.Printf("Received recommendation response: request_id=%s", correlationID)
-					return string(msg.Body)
-				}
+			if strconv.FormatInt(response.UserID, 10) == userID {
+				rabbitmqResponsesTotal.WithLabelValues(requestQueue).Inc()
+				log.Printf("Received recommendation response: request_id=%s", correlationID)
+				return response, nil
 			}
 		case <-timeoutTimer.C:
 			rabbitmqErrorsTotal.WithLabelValues(requestQueue).Inc()
 			log.Printf("Recommendation response timeout: request_id=%s", correlationID)
-			return ""
+			return models.RecommendationResponse{}, errors.New("recommendation response timeout")
 		case <-ctx.Done():
-			return ""
+			return models.RecommendationResponse{}, ctx.Err()
 		}
 	}
 }

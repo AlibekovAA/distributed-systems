@@ -147,11 +147,6 @@ func (app *Application) payForOrder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !decodeJSONBody(w, r, &models.Order{}) {
-		errorCount.WithLabelValues(r.Method, "/order/{email}/pay").Inc()
-		return
-	}
-
 	result, err := database.Checkout(r.Context(), app.DB, email)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/order/{email}/pay").Inc()

@@ -169,6 +169,10 @@ func Checkout(ctx context.Context, db DB, email string) (CheckoutResult, error) 
 		}
 		productCounts[productID]++
 	}
+	if err = rows.Err(); err != nil {
+		rows.Close()
+		return CheckoutResult{}, err
+	}
 	if err = rows.Close(); err != nil {
 		return CheckoutResult{}, err
 	}

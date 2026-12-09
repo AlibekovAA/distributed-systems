@@ -25,7 +25,7 @@ recommendation = [
     "sqlalchemy",
 ]
 test = [
-    "httpx",
+    "httpx2",
     "pytest",
     "pytest-cov>=7.1.0",
 ]

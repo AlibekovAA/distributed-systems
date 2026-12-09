@@ -55,11 +55,21 @@ function createRatingOption(categoryId: number, score: typeof SCORES[number]): H
     const value = document.createElement('span');
     value.className = 'rating-value';
     value.textContent = String(score.value);
-    const text = document.createElement('span');
-    text.className = 'rating-label-text';
-    text.textContent = score.label;
-    label.append(input, value, text);
+    label.append(input, value);
     return label;
+}
+
+function createRatingLegend(): HTMLElement[] {
+    return SCORES.map((score) => {
+        const item = document.createElement('span');
+        item.className = 'rating-legend-item';
+        const value = document.createElement('strong');
+        value.textContent = String(score.value);
+        const label = document.createElement('span');
+        label.textContent = score.label;
+        item.append(value, label);
+        return item;
+    });
 }
 
 function createCategory(category: Category): HTMLFieldSetElement {
@@ -80,13 +90,15 @@ function createCategory(category: Category): HTMLFieldSetElement {
 function initializeForm(categories: Category[]): void {
     const form = document.getElementById('preferencesForm') as HTMLFormElement | null;
     const list = document.getElementById('preferencesList');
+    const ratingLegend = document.getElementById('ratingLegend');
     const progressText = document.getElementById('progressText');
     const progressBar = document.getElementById('progressBar');
     const progressFill = document.getElementById('progressFill');
     const completionHint = document.getElementById('completionHint');
     const submitButton = document.getElementById('savePreferences') as HTMLButtonElement | null;
-    if (!form || !list || !progressText || !progressBar || !progressFill || !completionHint || !submitButton) return;
+    if (!form || !list || !ratingLegend || !progressText || !progressBar || !progressFill || !completionHint || !submitButton) return;
 
+    ratingLegend.replaceChildren(...createRatingLegend());
     list.replaceChildren(...categories.map(createCategory));
     form.hidden = false;
     let isSaving = false;

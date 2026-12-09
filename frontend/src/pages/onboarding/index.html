@@ -28,25 +28,30 @@
     <main id="onboardingMain" class="onboarding-main">
         <section class="onboarding-hero" aria-labelledby="onboardingTitle">
             <div class="onboarding-copy">
-                <p class="onboarding-eyebrow">Personalize your marketplace</p>
                 <h1 id="onboardingTitle">Tell us what catches your eye</h1>
                 <p class="onboarding-description">
                     Rate each category to shape a more relevant catalog.
                 </p>
             </div>
-            <aside class="progress-panel" aria-label="Preference progress">
+            <aside class="progress-summary" aria-label="Preference progress">
                 <div class="progress-heading">
-                    <span>Progress</span>
-                    <strong id="progressText" class="progress-text" aria-live="polite">0 rated</strong>
+                    <span>Your progress</span>
+                    <strong id="progressText" class="progress-text" aria-live="polite">Loading categories…</strong>
                 </div>
                 <div id="progressBar" class="progress-track" role="progressbar" aria-label="Categories rated" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                     <div id="progressFill" class="progress-fill"></div>
                 </div>
-                <p class="progress-note">2 — not interested · 10 — very interested</p>
             </aside>
         </section>
 
         <form id="preferencesForm" class="preferences-form" novalidate hidden>
+            <section class="rating-guide" aria-labelledby="ratingGuideTitle">
+                <div class="rating-guide-copy">
+                    <h2 id="ratingGuideTitle">Interest scale</h2>
+                    <p>Choose one score for each category.</p>
+                </div>
+                <div id="ratingLegend" class="rating-legend" aria-label="Interest scale values"></div>
+            </section>
             <div id="preferencesList" class="preferences-list"></div>
             <section class="completion-panel" aria-labelledby="completionTitle">
                 <div class="completion-copy">

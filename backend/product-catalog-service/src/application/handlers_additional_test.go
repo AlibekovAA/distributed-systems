@@ -181,7 +181,7 @@ func TestOrderHandlersAndHistory(t *testing.T) {
 		assert.Equal(t, http.StatusOK, response.Code)
 	})
 	t.Run("insufficient funds", func(t *testing.T) {
-		response := performRequest(t, app, http.MethodPost, "/order/"+testEmail+"/pay", `{}`, testEmail, "user")
+		response := performRequest(t, app, http.MethodPost, "/order/"+testEmail+"/pay", "", testEmail, "user")
 		assert.Equal(t, http.StatusPaymentRequired, response.Code)
 	})
 
@@ -198,7 +198,7 @@ func TestOrderHandlersAndHistory(t *testing.T) {
 		assert.Equal(t, int64(100), history[0].TotalPrice)
 	})
 	t.Run("pay empty order", func(t *testing.T) {
-		response := performRequest(t, app, http.MethodPost, "/order/"+testEmail+"/pay", `{}`, testEmail, "user")
+		response := performRequest(t, app, http.MethodPost, "/order/"+testEmail+"/pay", "", testEmail, "user")
 		assert.Equal(t, http.StatusNotFound, response.Code)
 	})
 }
@@ -246,13 +246,17 @@ func TestRabbitRequestRoundTripAndCancellation(t *testing.T) {
 		CorrelationId: correlationID,
 		Body:          []byte(`{"user_id":7,"recommendations":[]}`),
 	}))
-	assert.Contains(t, rabbit.receiveResponse(context.Background(), "7", correlationID, replyQueue), "recommendations")
+	recommendationResponse, err := rabbit.receiveResponse(context.Background(), "7", correlationID, replyQueue)
+	require.NoError(t, err)
+	assert.Equal(t, int64(7), recommendationResponse.UserID)
+	assert.Empty(t, recommendationResponse.Recommendations)
 
 	_, canceledQueue, err := rabbit.sendRequest("8", "")
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	assert.Empty(t, rabbit.receiveResponse(ctx, "8", "missing", canceledQueue))
+	_, err = rabbit.receiveResponse(ctx, "8", "missing", canceledQueue)
+	assert.ErrorIs(t, err, context.Canceled)
 }
 
 func TestConfigureAndGracefulShutdown(t *testing.T) {
@@ -325,7 +329,7 @@ func TestHandlerFailureAndOwnershipBranches(t *testing.T) {
 		}{
 			{http.MethodGet, "/order/other@example.com", ""},
 			{http.MethodDelete, "/order/other@example.com/1", ""},
-			{http.MethodPost, "/order/other@example.com/pay", `{}`},
+			{http.MethodPost, "/order/other@example.com/pay", ""},
 			{http.MethodPost, "/order/other@example.com/clear", ""},
 			{http.MethodGet, "/orders/other@example.com/history", ""},
 		}
@@ -335,16 +339,9 @@ func TestHandlerFailureAndOwnershipBranches(t *testing.T) {
 		}
 	})
 
-	t.Run("broken checkout body", func(t *testing.T) {
-		app := setupTestServer(t)
-		createTestUser(t, app, 100)
-		response := performRequest(t, app, http.MethodPost, "/order/"+testEmail+"/pay", `{`, testEmail, "user")
-		assert.Equal(t, http.StatusBadRequest, response.Code)
-	})
-
 	t.Run("missing checkout user", func(t *testing.T) {
 		app := setupTestServer(t)
-		response := performRequest(t, app, http.MethodPost, "/order/"+testEmail+"/pay", `{}`, testEmail, "user")
+		response := performRequest(t, app, http.MethodPost, "/order/"+testEmail+"/pay", "", testEmail, "user")
 		assert.Equal(t, http.StatusNotFound, response.Code)
 	})
 

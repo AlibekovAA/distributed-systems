@@ -122,6 +122,8 @@ export function initializeAuth() {
             forms.register.classList.toggle('hidden', tabName !== 'register');
             forms.login.setAttribute('aria-hidden', String(tabName !== 'login'));
             forms.register.setAttribute('aria-hidden', String(tabName !== 'register'));
+            forms.login.inert = tabName !== 'login';
+            forms.register.inert = tabName !== 'register';
         });
         button.addEventListener('keydown', (event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;

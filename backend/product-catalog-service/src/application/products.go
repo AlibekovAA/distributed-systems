@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/gorilla/mux"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 // @Summary Create a new product
@@ -79,8 +80,10 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 		app.writeFallbackProducts(w, r)
 		return
 	}
+	rpcTimer := prometheus.NewTimer(rabbitmqRequestDuration.WithLabelValues(requestQueue))
 	channel, err := app.RabbitConn.Channel()
 	if err != nil {
+		rpcTimer.ObserveDuration()
 		app.writeFallbackProducts(w, r)
 		return
 	}
@@ -89,18 +92,14 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 
 	correlationID, queueName, err := rabbit.sendRequest(userIDStr, requestIDFromContext(r.Context()))
 	if err != nil {
+		rpcTimer.ObserveDuration()
 		app.writeFallbackProducts(w, r)
 		return
 	}
 
-	response := rabbit.receiveResponse(r.Context(), userIDStr, correlationID, queueName)
-	if response == "" {
-		app.writeFallbackProducts(w, r)
-		return
-	}
-
-	var recommendationResponse models.RecommendationResponse
-	if err := json.Unmarshal([]byte(response), &recommendationResponse); err != nil {
+	recommendationResponse, err := rabbit.receiveResponse(r.Context(), userIDStr, correlationID, queueName)
+	rpcTimer.ObserveDuration()
+	if err != nil {
 		app.writeFallbackProducts(w, r)
 		return
 	}
@@ -110,14 +109,23 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 }
 
 func (app *Application) writeFallbackProducts(w http.ResponseWriter, r *http.Request) {
+	if r.Context().Err() != nil {
+		return
+	}
 	products, err := database.GetProducts(r.Context(), app.DB)
 	if err != nil {
 		errorCount.WithLabelValues(r.Method, "/products/{email}").Inc()
 		writeJSONError(w, "Failed to get products", http.StatusInternalServerError)
 		return
 	}
+	availableProducts := products[:0]
+	for _, product := range products {
+		if product.Quantity > 0 {
+			availableProducts = append(availableProducts, product)
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(products)
+	json.NewEncoder(w).Encode(availableProducts)
 }
 
 // @Summary Delete a product

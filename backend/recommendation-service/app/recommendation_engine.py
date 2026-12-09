@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Tuple, cast
+from typing import Any, cast
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
@@ -14,7 +14,7 @@ class RecommendationEngine:
         self._preferences_cache: dict[str, float] | None = None
         logging.debug("Recommendation engine initialized")
 
-    def _get_user_preferences(self) -> Dict[str, float]:
+    def _get_user_preferences(self) -> dict[str, float]:
         if self._preferences_cache is None:
             prefs = self.db.scalars(select(UserPreferences).where(UserPreferences.user_id == self.user_id)).all()
             self._preferences_cache = {
@@ -29,7 +29,7 @@ class RecommendationEngine:
 
         return max((prefs.get(category.name, 0.0) for category in product.categories), default=0.0)
 
-    def _get_collaborative_scores(self) -> Dict[int, float]:
+    def _get_collaborative_scores(self) -> dict[int, float]:
         similar_users = self._find_similar_users()
         if not similar_users:
             return {}
@@ -47,7 +47,7 @@ class RecommendationEngine:
         total = sum(scores.values()) or 1
         return {pid: count / total for pid, count in scores.items()}
 
-    def _find_similar_users(self, n_similar: int = 10) -> List[int]:
+    def _find_similar_users(self, n_similar: int = 10) -> list[int]:
         target_products = select(History.product_id).where(History.user_id == self.user_id).distinct().subquery()
         target_count = self.db.scalar(select(func.count()).select_from(target_products)) or 0
         if target_count == 0:
@@ -83,7 +83,7 @@ class RecommendationEngine:
         ).all()
         return [cast(int, user_id) for (user_id,) in similar_users]
 
-    def get_recommendations(self) -> List[Tuple[Product, float]]:
+    def get_recommendations(self) -> list[tuple[Product, float]]:
         products = (
             self.db.scalars(
                 select(Product)

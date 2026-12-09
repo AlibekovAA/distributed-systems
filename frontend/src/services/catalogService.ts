@@ -92,7 +92,6 @@ export class CatalogService {
     static payForOrder(): Promise<void> {
         return this.request(`/order/${encodeURIComponent(this.getAuthEmail())}/pay`, {
             method: 'POST',
-            body: JSON.stringify({}),
         });
     }
 

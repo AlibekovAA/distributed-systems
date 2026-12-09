@@ -150,6 +150,7 @@ func TestGetProductsFallsBackWhenRabbitMQIsUnavailable(t *testing.T) {
 	app := setupTestServer(t)
 	createTestUser(t, app, 0)
 	product := createTestProduct(t, app, 100, 3)
+	createTestProduct(t, app, 100, 0)
 	request := httptest.NewRequest(http.MethodGet, "/products/"+testEmail, nil)
 	authorizeRequest(t, request, testEmail, "user")
 	response := httptest.NewRecorder()
@@ -253,7 +254,7 @@ func TestCheckoutUpdatesAllStateAtomically(t *testing.T) {
 	user := createTestUser(t, app, 1000)
 	product := createTestProduct(t, app, 100, 5)
 	require.NoError(t, database.AddProductToOrder(context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
-	request := httptest.NewRequest(http.MethodPost, "/order/"+testEmail+"/pay", bytes.NewBufferString(`{}`))
+	request := httptest.NewRequest(http.MethodPost, "/order/"+testEmail+"/pay", nil)
 	authorizeRequest(t, request, testEmail, "user")
 	response := httptest.NewRecorder()
 
