@@ -29,6 +29,13 @@ class RecommendationEngine:
 
         return max((prefs.get(category.name, 0.0) for category in product.categories), default=0.0)
 
+    def _get_purchase_counts(self, user_id: int | None = None) -> dict[int, int]:
+        query = select(History.product_id, func.count(History.id)).group_by(History.product_id)
+        if user_id is not None:
+            query = query.where(History.user_id == user_id)
+        rows = cast(list[tuple[Any, Any]], self.db.execute(query).all())
+        return {cast(int, product_id): cast(int, count) for product_id, count in rows}
+
     def _get_collaborative_scores(self) -> dict[int, float]:
         similar_users = self._find_similar_users()
         if not similar_users:
@@ -99,11 +106,17 @@ class RecommendationEngine:
 
         prefs = self._get_user_preferences()
         collab_scores = self._get_collaborative_scores() if prefs else {}
+        own_counts = self._get_purchase_counts(self.user_id)
+        popularity = self._get_purchase_counts()
+        max_own = max(own_counts.values(), default=0) or 1
         recommendations = []
         for product in products:
-            pref_score = self._calculate_preference_score(product)
-            collab_score = collab_scores.get(cast(int, product.id), 0.0)
-            final_score = (pref_score * 0.6) + (collab_score * 0.4)
-            recommendations.append((product, final_score))
-        recommendations.sort(key=lambda item: item[1], reverse=True)
-        return recommendations
+            product_id = cast(int, product.id)
+            pref_score = self._calculate_preference_score(product) / 10.0
+            collab_score = collab_scores.get(product_id, 0.0)
+            own_score = own_counts.get(product_id, 0) / max_own
+            final_score = (pref_score * 0.5) + (collab_score * 0.25) + (own_score * 0.25)
+            ranking = (final_score, own_counts.get(product_id, 0), popularity.get(product_id, 0))
+            recommendations.append((product, final_score, ranking))
+        recommendations.sort(key=lambda item: item[2], reverse=True)
+        return [(product, score) for product, score, _ in recommendations]
