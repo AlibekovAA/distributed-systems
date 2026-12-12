@@ -14,11 +14,13 @@ type User struct {
 }
 
 type Product struct {
-	ID          int64  `db:"id" json:"id"`
-	Name        string `db:"name" json:"name"`
-	Description string `db:"description" json:"description"`
-	Price       int64  `db:"price" json:"price"`
-	Quantity    int    `db:"quantity" json:"quantity"`
+	ID              int64    `db:"id" json:"id"`
+	Name            string   `db:"name" json:"name"`
+	Description     string   `db:"description" json:"description"`
+	Price           int64    `db:"price" json:"price"`
+	Quantity        int      `db:"quantity" json:"quantity"`
+	Categories      []string `json:"categories,omitempty"`
+	SimilarityScore float64  `json:"similarity_score,omitempty"`
 }
 
 type Order struct {
@@ -36,4 +38,5 @@ type HistoryResponse struct {
 type RecommendationResponse struct {
 	UserID          int64     `json:"user_id"`
 	Recommendations []Product `json:"recommendations"`
+	Mode            string    `json:"mode"`
 }

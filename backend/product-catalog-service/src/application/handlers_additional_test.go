@@ -279,6 +279,8 @@ func TestGetProductsUsesRabbitRecommendation(t *testing.T) {
 	app := setupTestServer(t)
 	user := createTestUser(t, app, 0)
 	product := createTestProduct(t, app, 100, 1)
+	product.Categories = []string{"A"}
+	product.SimilarityScore = 0.7
 	connection, err := amqp.Dial("amqp://test_user:test_password@rabbitmq-test:5672/")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, connection.Close()) })
@@ -299,6 +301,7 @@ func TestGetProductsUsesRabbitRecommendation(t *testing.T) {
 		body, marshalErr := json.Marshal(models.RecommendationResponse{
 			UserID:          user.ID,
 			Recommendations: []models.Product{product},
+			Mode:            "personalized",
 		})
 		if marshalErr != nil {
 			responseSent <- marshalErr
@@ -313,10 +316,13 @@ func TestGetProductsUsesRabbitRecommendation(t *testing.T) {
 	response := performRequest(t, app, http.MethodGet, "/products/"+testEmail, "", testEmail, "user")
 	require.NoError(t, <-responseSent)
 	require.Equal(t, http.StatusOK, response.Code)
+	assert.Equal(t, "personalized", response.Header().Get("X-Recommendation-Mode"))
 	var products []models.Product
 	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &products))
 	require.Len(t, products, 1)
 	assert.Equal(t, product.ID, products[0].ID)
+	assert.Equal(t, product.Categories, products[0].Categories)
+	assert.Equal(t, product.SimilarityScore, products[0].SimilarityScore)
 }
 
 func TestHandlerFailureAndOwnershipBranches(t *testing.T) {

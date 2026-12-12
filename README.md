@@ -78,7 +78,7 @@ docker compose down
 
 ```bash
 make install   # установить зависимости строго по uv.lock
-make lint      # Ruff и mypy
+make lint      # все backend- и frontend-линтеры и проверка типизации
 make test      # все backend-тесты с проверкой coverage
 make run       # собрать и запустить Docker Compose
 make stop      # остановить контейнеры без удаления volumes
@@ -92,11 +92,15 @@ make format
 
 ## Тестирование
 
-Единая команда запускает тесты Auth Service, Product Catalog Service и Recommendation Service:
+Перед завершением изменений обязательны `make lint`, `make test` и `cd frontend && npm test`.
+`make lint` включает Ruff, mypy, golangci-lint, ESLint, TypeScript, Stylelint и проверку Prettier.
+`make test` запускает тесты Auth Service, Product Catalog Service и Recommendation Service:
 
 ```bash
 make test
 ```
+
+`npm test` собирает frontend и запускает его контрактные тесты через встроенный `node:test`.
 
 Тестовый runner:
 
@@ -106,6 +110,16 @@ make test
 - проверяет минимальное покрытие каждого сервиса;
 - всегда удаляет только тестовые контейнеры и сеть;
 - не использует рабочие volumes и данные.
+
+Условия запуска: установленные зависимости из lock-файлов, Python 3.13, `uv`, Go, Node.js и доступный Docker daemon.
+Запускайте тесты только через `make test` или `tests/docker-compose.test.yml`: рабочий `docker-compose.yml`
+и `make run` для проверок не используются. Перед повторным запуском после ошибок исправьте причину;
+порог покрытия и тесты не отключайте.
+
+Дополнительные проверки по необходимости: `make format` для исправления форматирования, локальные тесты
+затронутого сервиса при отладке и ручная проверка каталога в браузере после изменения интерфейса.
+После них повторите обязательные проверки целиком. Запуск приложения и рабочей инфраструктуры не относится
+к тестовому процессу.
 
 ## Структура репозитория
 

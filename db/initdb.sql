@@ -38,9 +38,10 @@ CREATE TABLE user_preferences (
 
 CREATE TABLE "history" (
   id SERIAL PRIMARY KEY,
-  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-  product_id INTEGER,
-  order_number INTEGER
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id INTEGER NOT NULL,
+  order_number INTEGER NOT NULL,
+  purchased_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 ALTER TABLE "history"
@@ -55,7 +56,19 @@ CREATE TABLE user_order_counters (
 CREATE INDEX idx_order_email ON "order" (email);
 CREATE INDEX idx_history_user_order ON history (user_id, order_number);
 CREATE INDEX idx_history_product_id ON history (product_id);
+CREATE INDEX idx_history_user_product_date ON history (user_id, product_id, purchased_at DESC);
 CREATE INDEX idx_user_preferences_user_id ON user_preferences (user_id);
+
+CREATE TABLE user_interactions (
+    id BIGSERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES product(id) ON DELETE CASCADE,
+    event_type VARCHAR(16) NOT NULL CHECK (event_type IN ('view', 'cart')),
+    occurred_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    event_day DATE NOT NULL DEFAULT (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date,
+    CONSTRAINT uq_user_interaction_day UNIQUE (user_id, product_id, event_type, event_day)
+);
+CREATE INDEX idx_user_interactions_user_time ON user_interactions (user_id, occurred_at DESC);
 
 CREATE TABLE categories (
     id SERIAL PRIMARY KEY,

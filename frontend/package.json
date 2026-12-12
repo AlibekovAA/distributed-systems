@@ -4,6 +4,7 @@
   "description": "Frontend for e-commerce website",
   "scripts": {
     "build": "tsc && npm run copy-files",
+    "test": "npm run build && node --test tests/*.test.mjs",
     "copy-files": "node scripts/copy-static.mjs",
     "lint": "eslint \"src/**/*.ts\" && tsc --noEmit && stylelint \"src/**/*.css\" && prettier --check \"src/**/*.{ts,html,css}\"",
     "format": "eslint \"src/**/*.ts\" --fix && stylelint \"src/**/*.css\" --fix && prettier --write \"src/**/*.{ts,html,css}\""

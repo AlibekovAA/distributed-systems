@@ -80,6 +80,34 @@
     line-clamp: 4;
 }
 
+.product-description-details summary {
+    margin-bottom: var(--space-3);
+    color: var(--color-primary);
+    cursor: pointer;
+    font-weight: 630;
+}
+
+.product-description-details summary:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+.product-description-details[open] .product-description {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+}
+
+.general-catalog-notice {
+    padding: var(--space-4);
+    margin-bottom: var(--space-5);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    color: var(--color-text);
+    background: var(--color-surface-muted);
+}
+
 .product-details {
     margin-top: auto;
 }

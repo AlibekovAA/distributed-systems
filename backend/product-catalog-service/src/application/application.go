@@ -224,6 +224,7 @@ func (app *Application) RegisterHandlers() {
 
 	// товары
 	protected.HandleFunc("/products/{email}", app.getProducts).Methods("GET")
+	protected.HandleFunc("/products/{id}/view", app.recordProductView).Methods("POST")
 	protected.Handle("/products", app.requireAdmin(http.HandlerFunc(app.createProduct))).Methods("POST")
 	protected.Handle("/products/{id}", app.requireAdmin(http.HandlerFunc(app.deleteProduct))).Methods("DELETE")
 
@@ -256,6 +257,7 @@ func corsMiddleware(next http.Handler) http.Handler {
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Request-ID")
 			w.Header().Set("Access-Control-Allow-Credentials", "true")
+			w.Header().Set("Access-Control-Expose-Headers", "X-Recommendation-Mode")
 		}
 
 		if r.Method == "OPTIONS" {

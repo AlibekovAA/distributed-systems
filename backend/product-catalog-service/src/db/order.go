@@ -65,6 +65,12 @@ func AddProductToOrder(ctx context.Context, db DB, order models.Order) error {
 	if _, err = tx.ExecContext(ctx, `UPDATE product SET quantity = quantity - 1 WHERE id = $1`, order.ProductID); err != nil {
 		return err
 	}
+	if _, err = tx.ExecContext(ctx, `
+		INSERT INTO user_interactions (user_id, product_id, event_type)
+		SELECT id, $2, 'cart' FROM users WHERE email = $1
+		ON CONFLICT (user_id, product_id, event_type, event_day) DO NOTHING`, order.Email, order.ProductID); err != nil {
+		return err
+	}
 
 	return tx.Commit()
 }
@@ -239,8 +245,8 @@ func Checkout(ctx context.Context, db DB, email string) (CheckoutResult, error) 
 		productCountValues[index] = productCounts[productID]
 	}
 	if _, err = tx.ExecContext(ctx, `
-		INSERT INTO history (user_id, product_id, order_number)
-		SELECT $1, products.product_id, $2
+		INSERT INTO history (user_id, product_id, order_number, purchased_at)
+		SELECT $1, products.product_id, $2, NOW()
 		FROM unnest($3::bigint[], $4::integer[]) WITH ORDINALITY AS products(product_id, quantity, position)
 		CROSS JOIN LATERAL generate_series(1, products.quantity) AS copies(copy_number)
 		ORDER BY products.position, copies.copy_number`,

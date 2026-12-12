@@ -57,6 +57,7 @@ func (app *Application) createProduct(w http.ResponseWriter, r *http.Request) {
 // @Router /products/{email} [get]
 func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 	defer trackHTTPRequest(r.Method, "/products/{email}").ObserveDuration()
+	w.Header().Set("Cache-Control", "no-store")
 
 	email, ok := requireOwnEmail(w, r, mux.Vars(r)["email"])
 	if !ok {
@@ -109,7 +110,29 @@ func (app *Application) getProducts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	mode := "general"
+	if recommendationResponse.Mode == "personalized" {
+		mode = "personalized"
+	}
+	w.Header().Set("X-Recommendation-Mode", mode)
 	writeJSON(w, recommendationResponse.Recommendations)
+}
+
+func (app *Application) recordProductView(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(mux.Vars(r)["id"], 10, 64)
+	if err != nil || id <= 0 {
+		writeJSONError(w, "Invalid product id", http.StatusBadRequest)
+		return
+	}
+	if err := database.RecordProductView(r.Context(), app.DB, authenticatedEmail(r), id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			writeJSONError(w, "Product not found", http.StatusNotFound)
+		} else {
+			writeJSONError(w, "Failed to record product view", http.StatusInternalServerError)
+		}
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (app *Application) writeFallbackProducts(w http.ResponseWriter, r *http.Request) {
@@ -123,6 +146,7 @@ func (app *Application) writeFallbackProducts(w http.ResponseWriter, r *http.Req
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Recommendation-Mode", "general")
 	writeJSON(w, products)
 }
 

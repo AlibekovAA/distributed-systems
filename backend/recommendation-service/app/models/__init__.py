@@ -1,4 +1,4 @@
-from .models import Category, History, Product, ProductCategory, User, UserPreferences
+from .models import Category, History, Product, ProductCategory, User, UserInteraction, UserPreferences
 
 __all__ = [
     "Category",
@@ -6,5 +6,6 @@ __all__ = [
     "Product",
     "ProductCategory",
     "User",
+    "UserInteraction",
     "UserPreferences",
 ]

@@ -22,6 +22,19 @@ function createProductCard({ id, name, description, price, quantity }: Product):
     productDescription.className = 'product-description';
     productDescription.textContent = description;
 
+    const details = document.createElement('details');
+    details.className = 'product-description-details';
+    const summary = document.createElement('summary');
+    summary.textContent = 'View details';
+    details.append(summary, productDescription);
+    details.addEventListener('toggle', () => {
+        if (details.open) {
+            void CatalogService.recordProductView(id).catch(() =>
+                NotificationManager.error('Could not record product view'),
+            );
+        }
+    });
+
     const productDetails = document.createElement('div');
     productDetails.className = 'product-details';
 
@@ -36,7 +49,7 @@ function createProductCard({ id, name, description, price, quantity }: Product):
     productDetails.appendChild(productPrice);
     productDetails.appendChild(productQuantity);
     productInfo.appendChild(productName);
-    productInfo.appendChild(productDescription);
+    productInfo.appendChild(details);
     productInfo.appendChild(productDetails);
 
     const addToCartButton = document.createElement('button');
@@ -96,8 +109,16 @@ async function initializeCatalog() {
     catalogContainer?.setAttribute('aria-busy', 'true');
 
     try {
-        const products = await LoaderManager.wrap(CatalogService.getProducts(), true);
-        catalogContent.querySelector('.products-grid, .state-panel')?.remove();
+        const { products, mode } = await LoaderManager.wrap(CatalogService.getProducts(), true);
+        catalogContent.querySelector('.products-grid, .state-panel, .general-catalog-notice')?.remove();
+
+        if (mode === 'general') {
+            const notice = document.createElement('p');
+            notice.className = 'general-catalog-notice';
+            notice.setAttribute('role', 'status');
+            notice.textContent = 'Personal recommendations are temporarily unavailable. Showing the general catalog.';
+            catalogContent.appendChild(notice);
+        }
 
         if (!products.length) {
             catalogContent.appendChild(
@@ -123,7 +144,7 @@ async function initializeCatalog() {
         productsGrid.addEventListener('click', handleAddToCartClick);
     } catch {
         NotificationManager.error('Failed to load product catalog');
-        catalogContent.querySelector('.products-grid, .state-panel')?.remove();
+        catalogContent.querySelector('.products-grid, .state-panel, .general-catalog-notice')?.remove();
         catalogContent.appendChild(
             createStatePanel({
                 type: 'error',
@@ -145,4 +166,8 @@ async function initializeCatalog() {
 document.addEventListener('DOMContentLoaded', () => {
     initializeLogout();
     initializeCatalog();
+});
+
+window.addEventListener('pageshow', (event) => {
+    if (event.persisted) void initializeCatalog();
 });

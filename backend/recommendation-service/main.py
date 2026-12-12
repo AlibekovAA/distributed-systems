@@ -1,7 +1,7 @@
 import signal
 import sys
 
-from app.crud import get_recommendations_for_user, update_user_preferences
+from app.crud import get_recommendations_for_user
 from app.database import get_db
 from app.logger import logging
 from app.messaging import RabbitMQConnection
@@ -19,8 +19,9 @@ def process_message(message: dict, properties) -> dict:
     logging.info("Processing recommendation request: request_id=%s", properties.correlation_id)
 
     with get_db() as db:
-        update_user_preferences(db, user_id)
-        return {"user_id": user_id, "recommendations": get_recommendations_for_user(db, user_id)}
+        recommendations = get_recommendations_for_user(db, user_id)
+        mode = "personalized" if any(item["similarity_score"] > 0 for item in recommendations) else "general"
+        return {"user_id": user_id, "recommendations": recommendations, "mode": mode}
 
 
 if __name__ == "__main__":

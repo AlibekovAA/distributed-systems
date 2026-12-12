@@ -144,6 +144,9 @@ func TestDeleteProductPreservesPurchaseHistory(t *testing.T) {
 	var historyCount int
 	require.NoError(t, app.DB.Get(&historyCount, `SELECT COUNT(*) FROM history WHERE user_id = $1`, user.ID))
 	assert.Equal(t, 1, historyCount)
+	var purchasedAt time.Time
+	require.NoError(t, app.DB.Get(&purchasedAt, `SELECT purchased_at FROM history WHERE user_id = $1`, user.ID))
+	assert.False(t, purchasedAt.IsZero())
 }
 
 func TestGetProductsFallsBackWhenRabbitMQIsUnavailable(t *testing.T) {
@@ -158,6 +161,8 @@ func TestGetProductsFallsBackWhenRabbitMQIsUnavailable(t *testing.T) {
 	app.Router.ServeHTTP(response, request)
 
 	require.Equal(t, http.StatusOK, response.Code)
+	assert.Equal(t, "general", response.Header().Get("X-Recommendation-Mode"))
+	assert.Equal(t, "no-store", response.Header().Get("Cache-Control"))
 	var products []models.Product
 	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &products))
 	require.Len(t, products, 1)
@@ -178,6 +183,39 @@ func TestAddToOrderReservesStock(t *testing.T) {
 	require.Equal(t, http.StatusCreated, response.Code)
 	assertProductQuantity(t, app, product.ID, 1)
 	assertCartSize(t, app, 1)
+	require.NoError(t, database.AddProductToOrder(context.Background(), app.DB, models.Order{Email: testEmail, ProductID: product.ID}))
+	var cartSignals int
+	require.NoError(t, app.DB.Get(&cartSignals, `SELECT COUNT(*) FROM user_interactions WHERE event_type = 'cart'`))
+	assert.Equal(t, 1, cartSignals)
+}
+
+func TestViewSignalIsRecordedOncePerDay(t *testing.T) {
+	app := setupTestServer(t)
+	createTestUser(t, app, 0)
+	product := createTestProduct(t, app, 100, 3)
+	for range 2 {
+		request := httptest.NewRequest(http.MethodPost, "/products/"+jsonNumber(product.ID)+"/view", nil)
+		authorizeRequest(t, request, testEmail, "user")
+		response := httptest.NewRecorder()
+		app.Router.ServeHTTP(response, request)
+		require.Equal(t, http.StatusNoContent, response.Code)
+	}
+	var views int
+	require.NoError(t, app.DB.Get(&views, `SELECT COUNT(*) FROM user_interactions WHERE event_type = 'view'`))
+	assert.Equal(t, 1, views)
+	for _, testCase := range []struct {
+		id     string
+		status int
+	}{
+		{id: "invalid", status: http.StatusBadRequest},
+		{id: "999999", status: http.StatusNotFound},
+	} {
+		request := httptest.NewRequest(http.MethodPost, "/products/"+testCase.id+"/view", nil)
+		authorizeRequest(t, request, testEmail, "user")
+		response := httptest.NewRecorder()
+		app.Router.ServeHTTP(response, request)
+		assert.Equal(t, testCase.status, response.Code)
+	}
 }
 
 func TestConcurrentReservationAllowsOnlyAvailableStock(t *testing.T) {

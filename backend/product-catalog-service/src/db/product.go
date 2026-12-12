@@ -39,6 +39,21 @@ func GetProducts(ctx context.Context, db DB) ([]models.Product, error) {
 	return products, err
 }
 
+func RecordProductView(ctx context.Context, db DB, email string, productID int64) error {
+	var exists bool
+	if err := db.GetContext(ctx, &exists, `SELECT EXISTS(SELECT 1 FROM product WHERE id = $1)`, productID); err != nil {
+		return err
+	}
+	if !exists {
+		return sql.ErrNoRows
+	}
+	_, err := db.ExecContext(ctx, `
+		INSERT INTO user_interactions (user_id, product_id, event_type)
+		SELECT id, $2, 'view' FROM users WHERE email = $1
+		ON CONFLICT (user_id, product_id, event_type, event_day) DO NOTHING`, email, productID)
+	return err
+}
+
 func DeleteProduct(ctx context.Context, db DB, id int) error {
 	query := `DELETE FROM product WHERE id=$1`
 	result, err := db.ExecContext(ctx, query, id)

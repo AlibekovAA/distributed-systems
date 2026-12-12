@@ -4,6 +4,13 @@ export interface Product {
     description: string;
     price: number;
     quantity: number;
+    categories?: string[];
+    similarity_score?: number;
+}
+
+export interface ProductResult {
+    products: Product[];
+    mode: 'personalized' | 'general';
 }
 
 interface OrderHistoryResponse {
@@ -41,7 +48,11 @@ export class CatalogService {
         return data as T;
     }
 
-    private static async request<T>(url: string, options: RequestInit = {}): Promise<T> {
+    private static async request<T>(
+        url: string,
+        options: RequestInit = {},
+        onResponse?: (response: Response) => void,
+    ): Promise<T> {
         const token = localStorage.getItem(this.TOKEN_KEY);
         const response = await fetch(`${this.BASE_URL}${url}`, {
             ...options,
@@ -57,6 +68,7 @@ export class CatalogService {
             localStorage.removeItem('refresh_token');
             window.location.assign('/');
         }
+        onResponse?.(response);
         return this.handleResponse<T>(response);
     }
 
@@ -73,8 +85,20 @@ export class CatalogService {
         }
     }
 
-    static getProducts(): Promise<Product[]> {
-        return this.request(`/products/${encodeURIComponent(this.getAuthEmail())}`);
+    static async getProducts(): Promise<ProductResult> {
+        let mode: ProductResult['mode'] = 'general';
+        const products = await this.request<Product[]>(
+            `/products/${encodeURIComponent(this.getAuthEmail())}`,
+            { cache: 'no-store' },
+            (response) => {
+                mode = response.headers.get('X-Recommendation-Mode') === 'personalized' ? 'personalized' : 'general';
+            },
+        );
+        return { products, mode };
+    }
+
+    static recordProductView(productId: number): Promise<void> {
+        return this.request(`/products/${productId}/view`, { method: 'POST' });
     }
 
     static getCart(): Promise<Product[]> {
