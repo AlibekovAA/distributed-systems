@@ -1,6 +1,5 @@
 from collections import Counter
 from collections.abc import Sequence
-from typing import cast
 
 from models.category_model import Category
 from models.preference_model import UserPreference
@@ -22,14 +21,14 @@ def is_onboarding_complete(categories: Sequence[Category], preferences: Sequence
     if not categories:
         return True
 
-    category_names = {cast(str, category.name) for category in categories}
+    category_names = {category.name for category in categories}
     valid_preference_names: set[str] = set()
     for preference in preferences:
-        name = cast(str, preference.preference_name)
-        if name not in category_names or cast(str, preference.source) != "manual":
+        name = preference.preference_name
+        if name not in category_names or preference.source != "manual":
             continue
         try:
-            score = int(cast(str, preference.preference_value))
+            score = int(preference.preference_value)
         except (TypeError, ValueError):
             continue
         if score in ALLOWED_PREFERENCE_SCORES:
@@ -43,7 +42,7 @@ def get_onboarding_status(db: Session, user_id: int) -> tuple[bool, list[Categor
     if not categories:
         return True, categories
 
-    category_names = [cast(str, category.name) for category in categories]
+    category_names = [category.name for category in categories]
     preferences = list(
         db.scalars(
             select(UserPreference).where(
@@ -69,7 +68,7 @@ def save_user_preferences(db: Session, user_id: int, preferences: Sequence[UserP
     if duplicate_ids:
         raise PreferenceValidationError(f"Duplicate category IDs: {', '.join(map(str, duplicate_ids))}")
 
-    categories_by_id = {cast(int, category.id): category for category in categories}
+    categories_by_id = {category.id: category for category in categories}
     active_ids = set(categories_by_id)
     submitted_id_set = set(submitted_ids)
 
@@ -85,7 +84,7 @@ def save_user_preferences(db: Session, user_id: int, preferences: Sequence[UserP
     values = [
         {
             "user_id": user_id,
-            "preference_name": cast(str, category.name),
+            "preference_name": category.name,
             "preference_value": str(scores_by_id[category_id]),
             "source": "manual",
         }

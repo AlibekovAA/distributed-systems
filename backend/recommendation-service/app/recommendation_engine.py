@@ -1,7 +1,6 @@
 from collections import defaultdict
 from datetime import UTC, datetime
 from math import sqrt
-from typing import cast
 
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, joinedload
@@ -42,7 +41,7 @@ class RecommendationEngine:
             .limit(10)
         ).all()
         return [
-            (int(user_id), overlap / sqrt(target_count * product_count) * overlap / (overlap + 2))
+            (user_id, overlap / sqrt(target_count * product_count) * overlap / (overlap + 2))
             for user_id, overlap, product_count in rows
         ]
 
@@ -52,15 +51,12 @@ class RecommendationEngine:
             return {}
         weights = dict(neighbors)
         denominator = 0.5 + sum(weights.values())
-        rows = cast(
-            list[tuple[int, int]],
-            self.db.execute(
-                select(History.user_id, History.product_id).where(History.user_id.in_(weights)).distinct()
-            ).all(),
-        )
+        rows = self.db.execute(
+            select(History.user_id, History.product_id).where(History.user_id.in_(weights)).distinct()
+        ).all()
         scores: dict[int, float] = defaultdict(float)
         for user_id, product_id in rows:
-            scores[int(product_id)] += weights[int(user_id)] / denominator
+            scores[product_id] += weights[user_id] / denominator
         return dict(scores)
 
     def _repeat_rates(self) -> dict[int, float]:
@@ -86,18 +82,14 @@ class RecommendationEngine:
         products = (
             self.db.scalars(select(Product).options(joinedload(Product.categories)).order_by(Product.id)).unique().all()
         )
-        available = [product for product in products if cast(int, product.quantity) > 0]
+        available = [product for product in products if product.quantity > 0]
         if not available:
             return []
-        categories_by_product = {
-            cast(int, product.id): [cast(str, category.name) for category in product.categories] for product in products
-        }
+        categories_by_product = {product.id: [category.name for category in product.categories] for product in products}
         preferences = self.db.scalars(
             select(UserPreferences).where(UserPreferences.user_id == self.user_id, UserPreferences.source == "manual")
         ).all()
-        explicit = {
-            cast(str, pref.preference_name): float(cast(str, pref.preference_value)) / 10 for pref in preferences
-        }
+        explicit = {pref.preference_name: float(pref.preference_value) / 10 for pref in preferences}
         purchases = self.db.scalars(select(History).where(History.user_id == self.user_id)).all()
         interactions = self.db.scalars(select(UserInteraction).where(UserInteraction.user_id == self.user_id)).all()
         category_mass: dict[str, float] = defaultdict(float)
@@ -105,19 +97,17 @@ class RecommendationEngine:
         latest_purchase: dict[int, datetime] = {}
         events: list[tuple[int, float, datetime]] = []
         for interaction in interactions:
-            kind = cast(str, interaction.event_type)
+            kind = interaction.event_type
             if kind in EVENT_WEIGHTS:
-                events.append(
-                    (cast(int, interaction.product_id), EVENT_WEIGHTS[kind], cast(datetime, interaction.occurred_at))
-                )
+                events.append((interaction.product_id, EVENT_WEIGHTS[kind], interaction.occurred_at))
         seen_orders: set[tuple[int, int]] = set()
         for purchase in purchases:
-            product_id = cast(int, purchase.product_id)
-            order_key = (cast(int, purchase.order_number), product_id)
+            product_id = purchase.product_id
+            order_key = (purchase.order_number, product_id)
             if order_key in seen_orders:
                 continue
             seen_orders.add(order_key)
-            when = cast(datetime, purchase.purchased_at)
+            when = purchase.purchased_at
             events.append((product_id, EVENT_WEIGHTS["purchase"], when))
             previous = latest_purchase.get(product_id)
             if previous is None or when > previous:
@@ -137,7 +127,7 @@ class RecommendationEngine:
         repeat_rates = self._repeat_rates() if purchases else {}
         scored: list[tuple[Product, float]] = []
         for product in available:
-            product_id = cast(int, product.id)
+            product_id = product.id
             categories = categories_by_product[product_id]
             explicit_score = max((explicit.get(category, 0.0) for category in categories), default=0.0)
             implicit_score = (
@@ -152,8 +142,8 @@ class RecommendationEngine:
                 repeat_rate = repeat_rates.get(product_id, 0.5)
                 score *= 0.7 + 0.3 * (repeat_rate + (1 - repeat_rate) * min(days / 90, 1))
             scored.append((product, score))
-        scored.sort(key=lambda item: (-item[1], cast(int, item[0].id)))
-        return self._diversify(scored, categories_by_product, explicit, category_mass, max_mass)
+        scored.sort(key=lambda item: (-item[1], item[0].id))
+        return self._diversify(scored, categories_by_product, explicit, category_mass, max_mass, alpha)
 
     @staticmethod
     def _diversify(
@@ -162,14 +152,15 @@ class RecommendationEngine:
         explicit: dict[str, float],
         category_mass: dict[str, float],
         max_mass: float,
+        alpha: float,
     ) -> list[tuple[Product, float]]:
         def leading_category(product: Product) -> str:
-            categories = categories_by_product[cast(int, product.id)]
+            categories = categories_by_product[product.id]
             return max(
                 categories,
                 key=lambda category: (
-                    explicit.get(category, 0.0),
-                    category_mass.get(category, 0.0) / max_mass if max_mass else 0.0,
+                    alpha * explicit.get(category, 0.0)
+                    + (1 - alpha) * 0.8 * (category_mass.get(category, 0.0) / max_mass if max_mass else 0.0),
                     category,
                 ),
                 default="",
@@ -177,17 +168,14 @@ class RecommendationEngine:
 
         remaining = scored.copy()
         result: list[tuple[Product, float]] = []
-        while remaining:
+        for _ in range(min(12, len(remaining))):
             chosen = 0
-            if (
-                len(result) < 12
-                and len(result) >= 2
-                and leading_category(result[-1][0]) == leading_category(result[-2][0])
-            ):
+            if len(result) >= 2 and leading_category(result[-1][0]) == leading_category(result[-2][0]):
                 current_category = leading_category(result[-1][0])
                 for index, (candidate, score) in enumerate(remaining):
                     if leading_category(candidate) != current_category and score >= 0.9 * remaining[0][1]:
                         chosen = index
                         break
             result.append(remaining.pop(chosen))
+        result.extend(remaining)
         return result

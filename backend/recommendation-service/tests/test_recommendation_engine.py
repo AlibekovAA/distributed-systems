@@ -1,6 +1,5 @@
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from typing import cast
 
 import main
 import pytest
@@ -32,10 +31,7 @@ def catalog(db: Session) -> tuple[User, Product, Product, Product]:
 
 
 def scores(db: Session, user: User) -> dict[str, float]:
-    return {
-        cast(str, product.name): score
-        for product, score in RecommendationEngine(db, int(user.id), NOW).get_recommendations()
-    }
+    return {product.name: score for product, score in RecommendationEngine(db, user.id, NOW).get_recommendations()}
 
 
 def test_questionnaire_starts_profile_and_purchase_adapts_it(db: Session) -> None:
@@ -52,7 +48,7 @@ def test_questionnaire_starts_profile_and_purchase_adapts_it(db: Session) -> Non
 
 def test_response_contains_order_and_scores(db: Session) -> None:
     user, _, _, _ = catalog(db)
-    response = get_recommendations_for_user(db, int(user.id))
+    response = get_recommendations_for_user(db, user.id)
     assert [product["name"] for product in response] == ["R", "P", "Q"]
     assert response[0]["similarity_score"] == pytest.approx(0.8)
     assert response[0]["categories"] == ["B"]
@@ -107,13 +103,19 @@ def test_behavior_dominates_after_ten_distinct_purchases(db: Session) -> None:
 
 
 def test_multicategory_purchase_splits_implicit_mass(db: Session) -> None:
-    user, bought, _, other = catalog(db)
+    user, bought, single_category, other = catalog(db)
     bought.categories.append(other.categories[0])
-    db.add(History(user_id=user.id, product_id=bought.id, order_number=1, purchased_at=NOW))
+    db.add(Product(name="A3", price=100, quantity=5, categories=single_category.categories))
+    db.add_all(
+        [
+            History(user_id=user.id, product_id=bought.id, order_number=1, purchased_at=NOW),
+            History(user_id=user.id, product_id=single_category.id, order_number=2, purchased_at=NOW),
+        ]
+    )
     db.commit()
     result = scores(db, user)
-    assert result["Q"] == pytest.approx((12 * 0.2 + 6 * 0.8) / 18)
-    assert result["R"] == pytest.approx((12 * 0.8 + 6 * 0.8) / 18)
+    assert result["A3"] == pytest.approx(0.5)
+    assert result["R"] == pytest.approx(0.4 + 0.4 / 3)
 
 
 def test_quantity_in_one_order_is_not_counted_twice(db: Session) -> None:
@@ -141,9 +143,9 @@ def test_repeat_rate_uses_distinct_orders_and_mildly_reduces_recent_purchase(db:
         ]
     )
     db.commit()
-    engine = RecommendationEngine(db, int(user.id), NOW)
-    assert engine._repeat_rates()[int(bought.id)] == pytest.approx(0.5)
-    result = {cast(str, product.name): score for product, score in engine.get_recommendations()}
+    engine = RecommendationEngine(db, user.id, NOW)
+    assert engine._repeat_rates()[bought.id] == pytest.approx(0.5)
+    result = {product.name: score for product, score in engine.get_recommendations()}
     assert result["P"] >= 0.7 * result["Q"]
 
 
@@ -168,9 +170,10 @@ def test_similarity_is_weighted_and_sparse_overlap_is_shrunk(db: Session) -> Non
         ]
     )
     db.commit()
-    engine = RecommendationEngine(db, int(user.id), NOW)
-    assert engine._similar_users()[0][0] == peer.id
-    assert 0 < engine._collaborative_scores()[int(similar.id)] < 1
+    engine = RecommendationEngine(db, user.id, NOW)
+    similarity = 1 / (3 * 2**0.5)
+    assert engine._similar_users() == [(peer.id, pytest.approx(similarity))]
+    assert engine._collaborative_scores()[similar.id] == pytest.approx(similarity / (0.5 + similarity))
 
 
 def test_diversity_only_moves_nearby_relevant_product(db: Session) -> None:
@@ -178,18 +181,39 @@ def test_diversity_only_moves_nearby_relevant_product(db: Session) -> None:
     third = Product(name="A3", price=100, quantity=5, categories=bought.categories)
     db.add(third)
     for pref in db.query(UserPreferences).filter_by(user_id=user.id):
-        setattr(pref, "preference_value", "10" if pref.preference_name == "A" else "9.5")
+        pref.preference_value = "10" if pref.preference_name == "A" else "9.5"
     db.commit()
-    names = [
-        cast(str, product.name) for product, _ in RecommendationEngine(db, int(user.id), NOW).get_recommendations()
-    ]
+    names = [product.name for product, _ in RecommendationEngine(db, user.id, NOW).get_recommendations()]
     assert names[:3] == ["P", "Q", "R"]
     assert names[3] == "A3"
     assert similar.quantity > 0 and other.quantity > 0
 
 
+def test_diversity_preserves_order_beyond_ten_percent_gap(db: Session) -> None:
+    _, first, second, alternative = catalog(db)
+    third = Product(id=100, name="A3", price=100, quantity=5)
+    ranked = [(first, 1.0), (second, 0.95), (third, 0.9), (alternative, 0.8)]
+    categories = {first.id: ["A"], second.id: ["A"], 100: ["A"], alternative.id: ["B"]}
+    result = RecommendationEngine._diversify(ranked, categories, {"A": 1.0}, {}, 0, 1.0)
+    assert [product for product, _ in result] == [first, second, third, alternative]
+
+
+def test_diversity_leading_category_follows_behavior(db: Session) -> None:
+    _, first, second, alternative = catalog(db)
+    other = Product(id=100, name="B2", price=100, quantity=5)
+    ranked = [(first, 0.83), (second, 0.82), (other, 0.77), (alternative, 0.7)]
+    categories = {
+        first.id: ["A", "B"],
+        second.id: ["A", "B"],
+        100: ["B"],
+        alternative.id: ["A"],
+    }
+    result = RecommendationEngine._diversify(ranked, categories, {"A": 1.0, "B": 0.6}, {"A": 8, "B": 10}, 10, 1 / 6)
+    assert [product for product, _ in result] == [first, second, alternative, other]
+
+
 def test_out_of_stock_is_excluded(db: Session) -> None:
     user, bought, _, _ = catalog(db)
-    setattr(bought, "quantity", 0)
+    bought.quantity = 0
     db.commit()
     assert "P" not in scores(db, user)

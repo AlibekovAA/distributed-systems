@@ -1,5 +1,4 @@
 from datetime import UTC, datetime, timedelta
-from typing import cast
 
 from app.core.config import ACCESS_TOKEN_EXPIRE_MINUTES, ALGORITHM, SECRET_KEY
 from app.core.logger import logging
@@ -38,7 +37,7 @@ def create_refresh_token(data: dict) -> str:
 
 def authenticate_user(db: Session, email: str, password: str) -> User | None:
     user = db.scalar(select(User).where(User.email == email).limit(1))
-    if not user or not verify_password(password, cast(str, user.hashed_password)):
+    if not user or not verify_password(password, user.hashed_password):
         return None
     return user
 

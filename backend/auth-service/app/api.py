@@ -1,5 +1,4 @@
 import socket
-from typing import cast
 
 from fastapi import APIRouter, HTTPException, status
 from jose import JWTError, jwt
@@ -58,7 +57,7 @@ def register(user: UserCreate, db: Session = db_dependency):
 @router.post("/login", response_model=Token)
 def login(user: UserLogin, db: Session = db_dependency):
     db_user = authenticate_user(db=db, email=user.email, password=user.password)
-    if not db_user:
+    if not db_user or db_user.email is None:
         logging.warning("Login failed: invalid credentials")
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
@@ -86,15 +85,15 @@ def refresh_token(request: RefreshTokenRequest, db: Session = db_dependency):
     )
     try:
         payload = jwt.decode(request.refresh_token, SECRET_KEY, algorithms=[ALGORITHM])
-        email: str = payload.get("sub")
-        if not email or payload.get("type") != "refresh":
+        email = payload.get("sub")
+        if not isinstance(email, str) or not email or payload.get("type") != "refresh":
             raise credentials_exception
     except JWTError:
         logging.warning("Token refresh failed: JWTError")
         raise credentials_exception
 
     user = db.scalar(select(UserModel).where(UserModel.email == email).limit(1))
-    if not user or payload.get("ver") != user.token_version:
+    if not user or user.email is None or payload.get("ver") != user.token_version:
         raise credentials_exception
     role = "admin" if user.email.lower() == ADMIN_EMAIL else "user"
     access_token = create_access_token(data={"sub": user.email, "role": role, "ver": user.token_version})
@@ -128,7 +127,7 @@ def add_balance(balance_data: BalanceUpdate, token: str = token_dependency, db: 
     current_user = get_current_user(token, db)
     if balance_data.amount <= 0:
         raise HTTPException(status_code=400, detail="Amount must be positive")
-    current_user.balance += balance_data.amount
+    current_user.balance = (current_user.balance or 0) + balance_data.amount
     db.commit()
     db.refresh(current_user)
     logging.info("Balance updated")
@@ -138,7 +137,7 @@ def add_balance(balance_data: BalanceUpdate, token: str = token_dependency, db: 
 @router.get("/preferences/check")
 def check_preferences(token: str = token_dependency, db: Session = db_dependency):
     current_user = get_current_user(token, db)
-    has_preferences, categories = get_onboarding_status(db, cast(int, current_user.id))
+    has_preferences, categories = get_onboarding_status(db, current_user.id)
     if has_preferences:
         return {"has_preferences": True}
     return {"has_preferences": False, "categories": [{"id": c.id, "name": c.name} for c in categories]}
@@ -148,7 +147,7 @@ def check_preferences(token: str = token_dependency, db: Session = db_dependency
 def save_preferences(preferences: PreferenceSubmission, token: str = token_dependency, db: Session = db_dependency):
     current_user = get_current_user(token, db)
     try:
-        save_user_preferences(db, cast(int, current_user.id), preferences)
+        save_user_preferences(db, current_user.id, preferences)
     except PreferenceValidationError as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
     return {"success": True}
